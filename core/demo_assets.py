@@ -12,10 +12,11 @@ from scripts.setup_sam import CHECKPOINT, SAM_SHA256, verify_source
 RUNS = ROOT / "outputs/gui_runs"
 UPLOADS = ROOT / ".cache/gradio"
 RAW = ROOT / "assets/montgomery"
-VAL = ROOT / "outputs/s02b-yolov5m/validation.json"
-TEST = ROOT / "outputs/s02b-yolov5m/test.json"
-BENCH_SAM = ROOT / "outputs/s03-sam-final/results.json"
-BENCH_HYBRID = ROOT / "outputs/s03-hybrid-test/results.json"
+FROZEN = ROOT / "assets/frozen"
+VAL = FROZEN / "detector-validation.json"
+TEST = FROZEN / "detector-test.json"
+BENCH_SAM = FROZEN / "sam-benchmark.json"
+BENCH_HYBRID = FROZEN / "hybridgnet-benchmark.json"
 DUAL = ROOT / "models/yolo/yolov5_lung_fields_best.pt"
 DUAL_HASH = "828a3600f123a5778709a955ea4ed2036dac052f9f93ac6765fece762fbdd3a3"
 
@@ -78,8 +79,8 @@ def route(mode, derived=False):
 def deploy_config():
     from scripts.segment_lungs import load_operating_point
 
-    _, digest, confidence = load_operating_point(VAL, TEST)
-    if digest != DUAL_HASH or confidence != .70:
+    checkpoint, digest, confidence = load_operating_point(VAL, TEST)
+    if checkpoint != DUAL or digest != DUAL_HASH or confidence != .70:
         raise ValueError("The deployment reports no longer match the frozen detector operating point.")
     for report in (VAL, TEST):
         if json.loads(report.read_text())["nms_iou"] != .60:

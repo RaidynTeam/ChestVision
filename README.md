@@ -4,6 +4,14 @@ Educational research prototype for Group 1, Topic 14, AING/CMPE/CMSE 425. For co
 
 The CLI supports independent HybridGNet and YOLOv5/SAM processes. With validated detector reports, the SAM process exports original Single Box, derived Single Box, and Dual Box results on the same image. The report and presentation scripts compare those outputs with HybridGNet and manual lung masks. See [experiments](docs/experiments.md), [architecture](docs/architecture.md), and [licenses](LICENSES.md).
 
+**Start here for installation, launch commands and the classroom walkthrough. [LIVE_DEMO.md](LIVE_DEMO.md)**
+
+ChestVision combines HybridGNet lung and heart segmentation with YOLOv5m single- and dual-box prompts for Meta SAM ViT-B. The Gradio interface exposes Figure 5-style preprocessing, native ROI crops, raw and postprocessed masks, organ controls and landmarks, Compare All, artificial occlusion, and ZIP export. Optional Adaptive Detection and manual SAM prompts record their source in the run metadata. See the [architecture](docs/architecture.md), [frozen V3 results](docs/v3-results.md), and [V5 experiments](docs/v5-detection.md).
+
+The Windows setup guide installs pinned Python 3.11 dependencies, acquires the upstream models, verifies the private release's custom detector and downloads paired example images from NIH. Both CPU and compatible NVIDIA CUDA systems can run the demo offline after setup. The benchmark covers 19 held-out images from one site. Metrics for a user upload require a verified paired reference.
+
+The application draws on Khalili et al. (IEEE Access 2024) and Gaggion et al. (IEEE TMI 2023). The weights and training differ from the original papers. [Article 1](https://doi.org/10.1109/ACCESS.2024.3454188) · [Article 2](https://doi.org/10.1109/TMI.2022.3224660) · [Model provenance](docs/sources.md) · [Licensing and attribution](LICENSES.md).
+
 ## Launch the dashboard
 
 ```powershell
@@ -14,9 +22,9 @@ Open [the local application](http://127.0.0.1:7860). On Windows, `launch_demo.ba
 
 [User guide](docs/user_guide.md) · [Classroom demo script](docs/demo_script.md) · [Presentation checklist](docs/presentation_checklist.md) · [Release and tests](docs/release.md) · [V5 detection and validation](docs/v5-detection.md)
 
-## Windows setup
+## Full research dataset setup
 
-Prerequisites are Git, curl.exe and uv. Open PowerShell in this checkout. Skip environment creation if the verified `.venv` already exists.
+For the classroom app, follow [LIVE_DEMO.md](LIVE_DEMO.md). The commands here acquire the full research dataset and prepare the original training and evaluation partitions. Use PowerShell with Git, GitHub CLI, curl.exe and uv.
 
 ```powershell
 $env:UV_CACHE_DIR = "$PWD/.cache/uv"
@@ -26,8 +34,7 @@ uv pip install --python .venv/Scripts/python.exe torch==2.7.1 torchvision==0.22.
 uv pip install --python .venv/Scripts/python.exe -r requirements.txt
 uv pip check --python .venv/Scripts/python.exe
 $py = ".venv/Scripts/python.exe"
-& $py scripts/setup_models.py --examples
-& $py scripts/setup_sam.py
+& $py scripts/setup_release.py
 & $py scripts/acquire_montgomery.py
 & $py scripts/prepare_lung_fields.py --seed 425
 ```
@@ -56,8 +63,8 @@ The `summary.json` hash authenticates locally generated weights against that spe
 
 ```powershell
 $py = ".venv/Scripts/python.exe"
-$val = "outputs/s02b-yolov5m/validation.json"
-$test = "outputs/s02b-yolov5m/test.json"
+$val = "assets/frozen/detector-validation.json"
+$test = "assets/frozen/detector-test.json"
 & $py scripts/segment_lungs.py sam --partition test --validation-report $val --heldout-detector-report $test --output outputs/sam-local
 & $py scripts/segment_lungs.py hybrid --partition test --output outputs/hybrid-local
 & $py scripts/present_lung_results.py --sam outputs/sam-local --hybrid outputs/hybrid-local --output outputs/presentation-local
@@ -65,3 +72,9 @@ $test = "outputs/s02b-yolov5m/test.json"
 ```
 
 For the independent original Single Box experiment, omit both detector report arguments. For a single standard frontal PNG or JPEG, use `--input path/to/image.png` in place of the dataset partition. External images have no reference metrics unless processed as part of a paired dataset. Provide standard frontal orientation with the patient's right on the viewer's left. The CLI interprets rather than detects orientation. The original S00–S02 validation entry points remain available through `app.py`.
+
+## Remaining academic tasks
+
+- Prepare the presentation.
+- Rehearse the live demonstration.
+- Write the final academic report.

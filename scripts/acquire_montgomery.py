@@ -51,6 +51,14 @@ def download(item):
         temporary.unlink(missing_ok=True)
 
 
+def acquire_examples(destination, cases, workers=6):
+    for key in LAYOUT:
+        (destination / key).mkdir(parents=True, exist_ok=True)
+    tasks = [(key, f"{case}.png", destination) for case in cases for key in LAYOUT]
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        list(pool.map(download, tasks))
+
+
 def acquire(destination, workers):
     destination.mkdir(parents=True, exist_ok=True)
     (destination / "nih-readme.pdf").write_bytes(

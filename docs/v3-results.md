@@ -36,7 +36,7 @@ Confidence 0.70 and NMS IoU 0.60 were retained after validation and used unchang
 | Untouched test | 19/19 | 0 | 0 | .8920 | .9273 | .9096 | .9950 | .8426 | .9412 | 22.0 / 36.2 |
 | Previous benchmark | 12/12 | 0 | 0 | .9125 | .8974 | .9049 | .9950 | .8408 | .9348 | 21.8 / 44.0 |
 
-There were zero false positives and zero duplicates at the operating point in all three partitions, with precision and recall both 1.0 at box IoU 0.50. The 90% two-field and 0.80 mean per-lung IoU gates passed. The sample is from one site. [Validation](../outputs/s02b-yolov5m/validation.json) · [Untouched test](../outputs/s02b-yolov5m/test.json) · [Benchmark](../outputs/s02b-yolov5m/benchmark.json).
+There were zero false positives and zero duplicates at the operating point in all three partitions, with precision and recall both 1.0 at box IoU 0.50. The 90% two-field and 0.80 mean per-lung IoU gates passed. The sample is from one site. [Validation](../assets/frozen/detector-validation.json) · [Untouched test](../assets/frozen/detector-test.json) · [Benchmark](../assets/frozen/detector-benchmark.json).
 
 ## Segmentation protocol
 

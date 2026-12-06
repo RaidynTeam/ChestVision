@@ -1,0 +1,44 @@
+{
+  "images": 19,
+  "summary": {
+    "hybridgnet": {
+      "case_count": 19,
+      "metrics": {
+        "raw": {
+          "right_lung": {
+            "dice": 0.9436389447243928,
+            "iou": 0.9057930947970531,
+            "precision": 0.9394229531043106,
+            "recall": 0.9584161322618411,
+            "pixel_accuracy": 0.9878959256521113,
+            "hausdorff_pixels": 135.77793175569064,
+            "empty_prediction": 0,
+            "defined_hausdorff_cases": 19
+          },
+          "left_lung": {
+            "dice": 0.9510216203865883,
+            "iou": 0.9143406401574198,
+            "precision": 0.945687497650912,
+            "recall": 0.9659673908334422,
+            "pixel_accuracy": 0.990220737021524,
+            "hausdorff_pixels": 108.61279246890754,
+            "empty_prediction": 0,
+            "defined_hausdorff_cases": 19
+          },
+          "combined": {
+            "dice": 0.9474123229890795,
+            "iou": 0.910026583789515,
+            "precision": 0.9426500662632844,
+            "recall": 0.9621955293984494,
+            "pixel_accuracy": 0.9781166626736353,
+            "hausdorff_pixels": 146.80331996487942,
+            "empty_prediction": 0,
+            "defined_hausdorff_cases": 19
+          }
+        }
+      },
+      "detection_failures": 0,
+      "partial_detections": 0
+    }
+  }
+}

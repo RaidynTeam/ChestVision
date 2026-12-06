@@ -1,9 +1,10 @@
 /.venv/
+/.venv-cpu/
 /.python/
 /.cache/
 /third_party/
 /outputs/
-/references/*.pdf
+/references/
 /assets/examples/
 /assets/ground_truth/
 __pycache__/

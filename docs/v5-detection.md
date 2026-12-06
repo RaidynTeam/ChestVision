@@ -2,6 +2,8 @@
 
 ## 1104.png investigation
 
+Image-bearing evidence and the original upload remain in the local research archive. Relative output and screenshot links in this record refer to that archive.
+
 The original 2,996 × 2,941, 8-bit PNG was recovered intact from a prior partial GUI run. Its SHA-256 is `e18393b6eda24d6bc151e30eb60d5b720531db5c92ea3b368ffa56aafd8ef374`. The original run was preserved. This examined challenge case has no verified reference masks, so its boxes and segmentation are assessed visually. [Original radiograph](../outputs/v5-1104-diagnostics/original.png) · [Normalized detector input](../outputs/v5-1104-diagnostics/256/normalized.png).
 
 The best left-class prediction scored 0.697894 (objectness multiplied by class probability), which excluded it before NMS at 0.70. At 0.60 it survived NMS and coordinate validation with the correct anatomical class. The same 256-pixel detector input yielded a visually plausible box for the smaller lung field. This establishes confidence filtering as the immediate cause. The reason for the lower score is uncertain. [Pre-NMS candidates](../outputs/v5-1104-diagnostics/256/pre_nms.csv) · [Filter audit at 0.70](../outputs/v5-1104-diagnostics/256/confidence-0.70/filter_audit.csv) · [Post-NMS rows at 0.60](../outputs/v5-1104-diagnostics/256/confidence-0.60/filter_audit.json).

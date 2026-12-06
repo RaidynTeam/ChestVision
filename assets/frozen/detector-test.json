@@ -1,0 +1,26 @@
+{
+  "partition": "test",
+  "checkpoint_sha256": "828a3600f123a5778709a955ea4ed2036dac052f9f93ac6765fece762fbdd3a3",
+  "device": "cuda",
+  "nms_iou": 0.6,
+  "ap_confidence_floor": 0.001,
+  "mAP50": 0.995,
+  "mAP50_95": 0.8426459738028713,
+  "checkpoint": "models/yolo/yolov5_lung_fields_best.pt",
+  "selected": {
+    "confidence_threshold": 0.7,
+    "images": 19,
+    "both_correct": 19,
+    "one_correct": 0,
+    "zero_correct": 0,
+    "false_positives_including_duplicates": 0,
+    "duplicates": 0,
+    "right_box_iou": 0.8919614411203951,
+    "left_box_iou": 0.927316628470081,
+    "mean_box_iou": 0.9096390347952381,
+    "precision_at_iou50": 1.0,
+    "recall_at_iou50": 1.0,
+    "mean_selected_confidence": 0.9411628246307373,
+    "acceptance_passed": true
+  }
+}

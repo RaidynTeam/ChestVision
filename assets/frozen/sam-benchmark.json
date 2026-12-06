@@ -1,0 +1,138 @@
+{
+  "images": 19,
+  "summary": {
+    "single_box": {
+      "case_count": 19,
+      "metrics": {
+        "raw": {
+          "combined": {
+            "dice": 0.8499990372761483,
+            "iou": 0.7472282763243621,
+            "precision": 0.8000724911683014,
+            "recall": 0.9365643091012916,
+            "pixel_accuracy": 0.9058244303721312,
+            "hausdorff_pixels": 688.470586168109,
+            "empty_prediction": 0,
+            "defined_hausdorff_cases": 19
+          }
+        },
+        "postprocessed": {
+          "combined": {
+            "dice": 0.8530381791845775,
+            "iou": 0.7513193416262594,
+            "precision": 0.8065314694306479,
+            "recall": 0.934233672383265,
+            "pixel_accuracy": 0.9087529656019082,
+            "hausdorff_pixels": 699.2194645891462,
+            "empty_prediction": 0,
+            "defined_hausdorff_cases": 19
+          }
+        }
+      },
+      "detection_failures": 0,
+      "partial_detections": 0
+    },
+    "derived_single_box": {
+      "case_count": 19,
+      "metrics": {
+        "raw": {
+          "combined": {
+            "dice": 0.8596916144665022,
+            "iou": 0.7605038034822551,
+            "precision": 0.8182713559462382,
+            "recall": 0.9319656118387516,
+            "pixel_accuracy": 0.9153265737628508,
+            "hausdorff_pixels": 652.8841149875847,
+            "empty_prediction": 0,
+            "defined_hausdorff_cases": 19
+          }
+        },
+        "postprocessed": {
+          "combined": {
+            "dice": 0.862302955576883,
+            "iou": 0.7640840553094045,
+            "precision": 0.8245790368823079,
+            "recall": 0.9294154893682951,
+            "pixel_accuracy": 0.9177340398108438,
+            "hausdorff_pixels": 659.9078663767127,
+            "empty_prediction": 0,
+            "defined_hausdorff_cases": 19
+          }
+        }
+      },
+      "detection_failures": 0,
+      "partial_detections": 0
+    },
+    "dual_box": {
+      "case_count": 19,
+      "metrics": {
+        "raw": {
+          "right_lung": {
+            "dice": 0.9363656027967706,
+            "iou": 0.8829782832008591,
+            "precision": 0.9700938517220088,
+            "recall": 0.9101881349641295,
+            "pixel_accuracy": 0.9837191907656279,
+            "hausdorff_pixels": 227.8157813969588,
+            "empty_prediction": 0,
+            "defined_hausdorff_cases": 19
+          },
+          "left_lung": {
+            "dice": 0.9360215082417475,
+            "iou": 0.8811013301684882,
+            "precision": 0.9612969284077915,
+            "recall": 0.9152661447448956,
+            "pixel_accuracy": 0.9846193757939228,
+            "hausdorff_pixels": 251.46799117755086,
+            "empty_prediction": 0,
+            "defined_hausdorff_cases": 19
+          },
+          "combined": {
+            "dice": 0.9363201360504361,
+            "iou": 0.8810842205011982,
+            "precision": 0.963814299811707,
+            "recall": 0.9127297028850138,
+            "pixel_accuracy": 0.9683385665595506,
+            "hausdorff_pixels": 314.1859528840928,
+            "empty_prediction": 0,
+            "defined_hausdorff_cases": 19
+          }
+        },
+        "postprocessed": {
+          "right_lung": {
+            "dice": 0.9360705011647912,
+            "iou": 0.8823595857901242,
+            "precision": 0.9711678297990556,
+            "recall": 0.9085597192850701,
+            "pixel_accuracy": 0.983672443930025,
+            "hausdorff_pixels": 229.7029321253542,
+            "empty_prediction": 0,
+            "defined_hausdorff_cases": 19
+          },
+          "left_lung": {
+            "dice": 0.9374850114613298,
+            "iou": 0.8834400028116207,
+            "precision": 0.9654588161997747,
+            "recall": 0.9138057768830287,
+            "pixel_accuracy": 0.9850890012432993,
+            "hausdorff_pixels": 254.5221584034997,
+            "empty_prediction": 0,
+            "defined_hausdorff_cases": 19
+          },
+          "combined": {
+            "dice": 0.9369112886118589,
+            "iou": 0.8820736467460571,
+            "precision": 0.9666236144588005,
+            "recall": 0.9111707979065375,
+            "pixel_accuracy": 0.9687614451733243,
+            "hausdorff_pixels": 321.89801593886057,
+            "empty_prediction": 0,
+            "defined_hausdorff_cases": 19
+          }
+        }
+      },
+      "detection_failures": 0,
+      "partial_detections": 0
+    }
+  }
+}

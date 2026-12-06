@@ -1,5 +1,7 @@
 # Local presentation release
 
+For the packaged v1.0.0 release, start with [LIVE_DEMO.md](../LIVE_DEMO.md). The screenshots and per-run evidence below refer to the preserved local development archive.
+
 The application uses the existing Gradio 5.42.0 and verified model assets. It binds to `127.0.0.1`, does not create a share tunnel, and does not download assets on request. The app removes the stock hosted iframe helper and external font hints from the in-memory Gradio template. It uses local system typography and English widget labels. The optional `--offline` flag guards Python DNS and sockets in both the server and inference workers; the browser test separately blocks external HTTP requests.
 
 ## Launch and testing
@@ -54,3 +56,13 @@ All **22 automated tests passed**. Five experiment ZIPs passed CRC checks, nine 
 - `scripts/test_gui_browser.cjs`, `scripts/verify_gui_release.py`, and `tests/test_demo.py` cover GUI interactions, ZIP integrity and the orchestration contracts.
 
 To rerun the ZIP check after a browser test, use `.venv/Scripts/python.exe scripts/verify_gui_release.py`.
+
+## v1.0.0 team handover
+
+[Live demo and setup](../LIVE_DEMO.md) · [Frozen reports](../assets/frozen/README.md) · [Checkpoint checksums](../assets/frozen/SHA256SUMS.txt) · [Private GitHub Release](https://github.com/RaidynTeam/ChestVision-425/releases/tag/v1.0.0).
+
+The GitHub publication retains the sequence, authorship, timestamps and messages of the development commits with GitHub noreply metadata and redacted private workspace paths. This changes their Git object IDs. The original commits are retained on a local archive branch.
+
+The release checkout contains the frozen operating-point reports and benchmark summaries required by the GUI. Demo setup downloads paired NIH/NLM examples directly and verifies the upstream and custom checkpoints. The original private upload, local experiments, medical image exports, references and image-bearing screenshots stay in the local archive.
+
+Release verification used Edge with loopback-only browser traffic and the bundled MCUCXR_0019_0 example. Compare All produced complete Dual Box detections with all three native crops and 44 right-lung, 50 left-lung, and 26 heart landmarks from HybridGNet. Postprocessed Dual Box Dice was 0.9556 on CUDA and 0.9556 on the independent CPU-only installation. HybridGNet Dice rounded to 0.9781 on both devices. All 30 automated tests passed on the CPU-only installation. [Evaluation screenshot without radiograph pixels](evidence/evaluation-v1.0.0.png).
