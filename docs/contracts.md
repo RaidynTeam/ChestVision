@@ -1,0 +1,10 @@
+# Engine and evidence contracts
+
+- Image input is decoded as an original-size 8-bit grayscale array. Native 16-bit Montgomery PNGs follow OpenCV's standard grayscale decode. Measurements use each image's native width and height.
+- HybridGNet returns original-image integer `(x,y)` points in official contour order. The right lung has 44 points, left lung 50, and heart 26. The PNG masks use 0 for background and 255 for foreground. Each organ has its own mask, including where organs overlap.
+- YOLOv5 returns floating-point original-pixel `[x1,y1,x2,y2]` boxes, scores, and the detector's class ID. The validation convention assumes a frontal image displayed with the patient's right on the viewer's left. A center at exactly the image midpoint is assigned to the left anatomical side. A box spanning at least half the image width and reaching x <= 0.40 width and x >= 0.60 width is labeled a bilateral span before assigning laterality. Use the highest confidence per side for the remaining boxes and save every retained candidate in JSON. The bilateral span is scored separately against one rectangle enclosing both manual masks. A side with no prediction keeps its reference and receives a null IoU.
+- Manual mask boxes use occupied pixel minima and exclusive maxima. Side-specific IoU compares each selected prediction with the corresponding manual mask box. Both model output geometry and reference geometry are saved for inspection.
+- Inference timing includes input transformation and output generation in memory including HybridGNet rasterization. It excludes input file decoding, model load, reference evaluation and artifact writes. The first call can include device initialization. These are end-to-end engine timings, not raw network latency.
+
+For the downloaded Montgomery sample, all 12 `leftMask` foreground centroids lie on the viewer's left (normalized x 0.235–0.348), and all 12 `rightMask` centroids lie on the viewer's right (0.616–0.763). The validator maps these viewer-side directory names to the opposite anatomical side. Custom references default to anatomical folder labels and can opt into the viewer-side convention.
+

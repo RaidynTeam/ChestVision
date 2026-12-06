@@ -1,0 +1,12 @@
+/.venv/
+/.python/
+/.cache/
+/third_party/
+/outputs/
+/references/*.pdf
+/assets/examples/
+/assets/ground_truth/
+__pycache__/
+*.py[cod]
+*.pt
+*.pth
