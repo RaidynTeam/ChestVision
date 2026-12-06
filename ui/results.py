@@ -40,13 +40,19 @@ def gallery_entries(paths, output):
     return [(value, label) for path, label in paths if (value := preview(path, output))]
 
 
-def paint(image_path, masks, destination, opacity=.43, landmarks=False, contours=False, heart=True):
+def visible_organs(masks, right=True, left=True, heart=True):
+    hidden = {side for side, show in zip((*SIDES, "heart"), (right, left, heart), strict=True) if not show}
+    return {side: path for side, path in masks.items() if side not in hidden}
+
+
+def paint(image_path, masks, destination, opacity=.43, landmarks=False, contours=False, heart=True,
+          right=True, left=True):
     native = read_native(image_path)
     canvas = display(native)
     original_h, original_w = native.shape[:2]
     h, w = canvas.shape[:2]
-    for key, path in masks.items():
-        if not path.is_file() or key == "heart" and not heart:
+    for key, path in visible_organs(masks, right, left, heart).items():
+        if not path.is_file():
             continue
         color = dict(zip((*SIDES, "heart"), COLORS, strict=True)).get(key, (29, 185, 251))
         mask = cv2.resize(read_native(path), (w, h), interpolation=cv2.INTER_NEAREST) != 0
@@ -69,7 +75,7 @@ def original_path(folder):
     return next(folder.glob("input.*"))
 
 
-def pictures(root, results, opacity=.43, heart=True, landmarks=True, contours=True):
+def pictures(root, results, opacity=.43, heart=True, landmarks=True, contours=True, right=True, left=True):
     output = root / "_preview"
     output.mkdir(exist_ok=True)
     folder = root / "original"
@@ -80,15 +86,15 @@ def pictures(root, results, opacity=.43, heart=True, landmarks=True, contours=Tr
         for method in methods:
             masks = organ_paths(parent, method)
             if any(path.is_file() for path in masks.values()):
-                filename = f"{arm}-{method}-{opacity:.2f}-{heart}.png"
+                filename = f"{arm}-{method}-{opacity:.2f}-{heart}-{right}-{left}.png"
                 target = output / filename
                 images[f"{arm}-{method}"] = (str(target) if target.is_file() else
-                                             paint(original_path(parent), masks, target, opacity, heart=heart))
+                                             paint(original_path(parent), masks, target, opacity, heart=heart, right=right, left=left))
     if "hybridgnet" in results["original"]:
-        target = output / f"landmarks-{opacity:.2f}-{landmarks}-{contours}-{heart}.png"
+        target = output / f"landmarks-{opacity:.2f}-{landmarks}-{contours}-{heart}-{right}-{left}.png"
         images["landmarks"] = (str(target) if target.is_file() else
                               paint(img, organ_paths(folder, "hybridgnet"), target,
-                                    opacity, landmarks, contours, heart))
+                                    opacity, landmarks, contours, heart, right, left))
     manual = root / "manual_reference"
     if manual.is_dir():
         destination = output / f"reference-{opacity:.2f}.png"
@@ -108,7 +114,7 @@ def metrics_rows(results):
                 mask_status = [item["status"].replace("_", " ") for item in result["mask_details"].values()] if result.get("mask_details") else []
                 statuses = ([*mask_status, f"{overlap.get(stage, 0):,} px overlap"] if overlap.get(stage, 0)
                             else mask_status)
-                rows.append([arm.title(), METHODS[key], stage, result["detection_status"].replace("_", " "),
+                rows.append([arm.title(), METHODS[key], stage, ("N/A · organ masks" if key == "hybridgnet" else result["detection_status"].replace("_", " ")),
                              *[format_value(scores.get(metric)) for metric in
                                ("dice", "iou", "precision", "recall", "pixel_accuracy")],
                              format_value(scores.get("hausdorff_pixels"), 1),

@@ -62,3 +62,4 @@ footer { display:none !important; }
 .report-table tr:nth-child(even) { background: #152840; }
 .report-table tr:nth-child(odd) { background: #112036; }
 .bar-row { padding-top: 3px; padding-bottom: 3px; }
+.partial-warning:has(p) { border-left: 3px solid #efa84a; padding: 5px 12px; color: #ffcd84; background: #2b231e; }

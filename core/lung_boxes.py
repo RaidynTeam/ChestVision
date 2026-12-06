@@ -71,14 +71,19 @@ COLORS = {"both": (24, 183, 255), "right": (95, 220, 65), "left": (255, 160, 45)
 def draw_box(image, key, box, label):
     a, b, c, d = (round(value) for value in box)
     scale = max(image.shape[:2]) / 1200
-    stroke = max(1, round(2 * scale))
+    stroke = max(2, round(3 * scale))
     cv2.rectangle(image, (a, b), (min(c, image.shape[1] - 1), min(d, image.shape[0] - 1)),
                   COLORS[key], stroke)
-    cv2.putText(image, label, (a, max(round(25 * scale), b - 2 * stroke)),
-                cv2.FONT_HERSHEY_SIMPLEX, .62 * scale, COLORS[key], stroke, cv2.LINE_AA)
+    size = max(.5, .76 * scale)
+    (tw, th), base = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, size, max(1, stroke - 1))
+    tx = min(a, max(0, image.shape[1] - tw - 6))
+    ty = max(th + 4, b - 2 * stroke)
+    cv2.rectangle(image, (tx, ty - th - 3), (tx + tw + 5, ty + base), (20, 27, 38), -1)
+    cv2.putText(image, label, (tx + 2, ty),
+                cv2.FONT_HERSHEY_SIMPLEX, size, COLORS[key], max(1, stroke - 1), cv2.LINE_AA)
 
 
-def export_boxes(image, detections, output, checkpoint):
+def export_boxes(image, detections, output, checkpoint, diagnostics=None):
     import json
 
     h, w = image.shape[:2]
@@ -101,6 +106,9 @@ def export_boxes(image, detections, output, checkpoint):
         "missing": [side for side in SIDES if side not in selected],
         "invalid": invalid, "boxes": {},
     }
+    if diagnostics is not None:
+        metadata["diagnostics"] = diagnostics
+    recovered = ((diagnostics or {}).get("recovery") or {}).get("recovered", {})
     for key, result in boxes.items():
         if result is None:
             metadata["boxes"][key] = None
@@ -114,7 +122,10 @@ def export_boxes(image, detections, output, checkpoint):
             label = "Both lungs (derived)"
         else:
             entry["confidence"] = confidence
-            label = f"{key.title()} lung {confidence:.3f}"
+            side = key + "_lung"
+            if side in recovered:
+                entry["provenance"] = recovered[side]
+            label = f"{key.title()} lung {confidence:.3f}" + (" recovered" if side in recovered else "")
         metadata["boxes"][key] = entry
         panel = canvas.copy()
         draw_box(panel, key, box, label)

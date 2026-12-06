@@ -41,10 +41,10 @@ def normalize(image):
     return cv2.normalize(image, None, 0, 255, cv2.NORM_MINMAX, cv2.CV_8U)
 
 
-def resized_normalized(image):
+def resized_normalized(image, size=SIZE):
     gray = grayscale(image)
-    interpolation = cv2.INTER_AREA if min(gray.shape) >= SIZE else cv2.INTER_LINEAR
-    resized = cv2.resize(gray, (SIZE, SIZE), interpolation=interpolation)
+    interpolation = cv2.INTER_AREA if min(gray.shape) >= size else cv2.INTER_LINEAR
+    resized = cv2.resize(gray, (size, size), interpolation=interpolation)
     return resized, normalize(resized)
 
 

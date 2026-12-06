@@ -14,12 +14,14 @@ import numpy as np
 from core.contracts import ROOT, SIDES
 from core.demo_assets import DEFAULTS, RUNS, route, reference_paths
 from core.demo_export import make_archive
+from core.detection_settings import DetectionSettings, parse_manual
 from core.figure5 import read_native, write_png
 from core.occlusion import occlude
 from scripts.segment_lungs import write_json
 
 METHODS = {"hybridgnet": "HybridGNet", "single_box": "Original Single Box",
-           "dual_box": "Dual Box", "derived_single_box": "Derived Single Box"}
+           "dual_box": "Dual Box", "derived_single_box": "Derived Single Box",
+           "manual_prompt": "Manual SAM Prompt — Not Automatic YOLO Detection"}
 COLORS = ((82, 205, 83), (255, 157, 36), (110, 93, 229))
 
 
@@ -64,6 +66,10 @@ def organ_paths(folder, method, raw=False):
         stage = "raw" if raw else "post"
         return dict(zip(SIDES, (folder / method / f"sam_{stage}_{key}.png"
                                 for key in ("right", "left")), strict=True))
+    if method == "manual_prompt":
+        metadata = json.loads((folder / method / "metadata.json").read_text(encoding="utf-8"))
+        artifact = "manual_raw_mask.png" if raw else "manual_postprocessed_mask.png"
+        return {metadata["prompt_provenance"]["side"]: folder / method / artifact}
     if method in ("single_box", "derived_single_box"):
         file = "single_box_raw_mask.png" if raw else "single_box_postprocessed_mask.png"
         return {"combined": folder / method / file}
@@ -119,6 +125,7 @@ def outcome(root, arms, workers, device):
                 details = json.loads(metadata.read_text()) if metadata.is_file() else {}
                 results[arm][method] = {
                     **variant, "details": details, "landmark_counts": report.get("landmark_counts"),
+                    "manual_request": report.get("manual") if method == "dual_box" else None,
                     "lung_area_px": int(mask.sum()) if mask is not None else None,
                     "inference_ms": inference_time(method, report["timings"]),
                     "worker_model_load_ms": worker.get("model_load_ms"),
@@ -127,6 +134,8 @@ def outcome(root, arms, workers, device):
     robustness = []
     if len(arms) == 2:
         for method in dict.fromkeys([*results["original"], *results["occluded"]]):
+            if method == "manual_prompt":
+                continue
             a, b = combined_masks.get(("original", method)), combined_masks.get(("occluded", method))
             baseline, occluded = results["original"].get(method, {}), results["occluded"].get(method, {})
             intersection = int(np.count_nonzero(a & b)) if a is not None and b is not None else None
@@ -142,7 +151,8 @@ def outcome(root, arms, workers, device):
     return results, settings_errors, robustness
 
 
-def run(source, mode, derived, device, advanced=DEFAULTS, rectangle=None, executor=execute):
+def run(source, mode, derived, device, advanced=DEFAULTS, rectangle=None, executor=execute,
+        *, detection=None, manual_side=None, manual_xyxy=None):
     start = time.perf_counter()
     routing = route(mode, derived)
     if device not in {"cpu", "cuda"}:
@@ -156,6 +166,9 @@ def run(source, mode, derived, device, advanced=DEFAULTS, rectangle=None, execut
     if image.ndim not in (2, 3) or min(image.shape[:2]) < 8:
         raise ValueError("Select a readable grayscale or RGB chest radiograph.")
     shape = image.shape[:2]
+    uses_dual = any(dual for _, _, dual, _ in routing)
+    manual = parse_manual(manual_side, manual_xyxy, shape[1], shape[0]) if uses_dual else None
+    detection = (detection or DetectionSettings()).record() if uses_dual else None
     paired = source.example if source.paired else None
     root = RUNS / ("cv-" + uuid4().hex)
     baseline = root / "original"
@@ -180,14 +193,17 @@ def run(source, mode, derived, device, advanced=DEFAULTS, rectangle=None, execut
     del image
     config = {"id": root.name, "filename": source.name, "example": source.example,
               "reference": paired, "shape": list(shape), "bits": depth,
-              "mode": mode, "device": device, "advanced": advanced, "experimental": advanced != list(DEFAULTS),
+              "mode": mode, "device": device, "advanced": advanced, "detection_settings": detection, "manual": manual,
+              "experimental": advanced != list(DEFAULTS) or bool(manual or detection and detection["experimental"]),
               "orientation": "Standard frontal display, patient right at viewer left",
               "occlusion": geometry, "reference_policy": "same native manual anatomy for both arms" if paired else None}
     write_json(root / "configuration.json", config)
     workers = {}
     for engine, single, dual, derived in routing:
         request = {"engine": engine, "single": single, "dual": dual, "derived": derived,
-                   "inputs": inputs, "paired": paired, "device": device, "advanced": advanced}
+                   "inputs": inputs, "paired": paired, "device": device, "advanced": advanced,
+                   "detection": {key: value for key, value in detection.items() if key != "experimental"}
+                   if dual else None, "manual": manual if dual else None}
         workers[engine] = executor(root, engine, request)
     results, errors, robustness = outcome(root, inputs, workers, device)
     report = {**config, "results": results, "errors": errors, "robustness": robustness,

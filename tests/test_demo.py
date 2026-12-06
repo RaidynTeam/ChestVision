@@ -68,8 +68,9 @@ class DemoTests(unittest.TestCase):
             self.assertEqual(file_download(candidate, "evaluation.json"), str(directory / "evaluation.json"))
             self.assertIsNone(safe_run("../models"))
             self.assertIsNone(file_download(candidate, "../README.md"))
-        self.assertEqual(len(empty()), 31)
-        self.assertIsNone(empty()[-1])
+        self.assertEqual(len(empty()), 36)
+        self.assertIsNone(empty()[-1]["value"])
+        self.assertFalse(empty()[-1]["visible"])
 
     def test_zip_contains_native_experiment_files_only(self):
         (self.root / "configuration.json").write_text("{}")

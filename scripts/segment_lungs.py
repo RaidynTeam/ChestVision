@@ -86,7 +86,8 @@ def write_sam_variant(image, run_dir, mode, prompts, prompt_provenance, predicti
     h, w = image.shape[:2]
     keys = SIDES if mode == "dual_box" else ("combined",)
     raw, post, processing, metrics = record_mask_results(prediction, (h, w), gt, keys, min_area)
-    status = "complete" if len(prompts) == len(keys) else "partial" if prompts else "detection_failure"
+    status = ("manual_prompt_only" if mode == "manual_prompt" else
+              "complete" if len(prompts) == len(keys) else "partial" if prompts else "detection_failure")
     metadata = {
         "mode": mode, "detection_status": status, "prompt_provenance": prompt_provenance,
         "prompts_external_256_xyxy": prompts, "mask_details": processing,
@@ -102,19 +103,28 @@ def write_sam_variant(image, run_dir, mode, prompts, prompt_provenance, predicti
                 mask_png(run_dir / f"sam_post_{label}.png", post[key])
         write_png(run_dir / "sam_overlay.png", mask_overlay(image, {key: post[key] for key in prompts}))
     elif prompts:
-        mask_png(run_dir / "single_box_raw_mask.png", raw["combined"])
-        mask_png(run_dir / "single_box_postprocessed_mask.png", post["combined"])
-        write_png(run_dir / "single_box_overlay.png", mask_overlay(image, post))
+        manual = mode == "manual_prompt"
+        prefix = "manual" if manual else "single_box"
+        mask_png(run_dir / f"{prefix}_raw_mask.png", raw["combined"])
+        mask_png(run_dir / f"{prefix}_postprocessed_mask.png", post["combined"])
+        overlay = {prompt_provenance["side"]: post["combined"]} if manual else post
+        write_png(run_dir / f"{prefix}_overlay.png", mask_overlay(image, overlay))
         preview = cv2.cvtColor(normalize(grayscale(image)), cv2.COLOR_GRAY2BGR)
         box = scale_box(prompts["combined"], SIZE, SIZE, w, h)
-        label = "YOLO joint " + f"{prompt_provenance['confidence']:.3f}" if mode == "single_box" else "Derived joint box"
+        if manual:
+            label = "Manual SAM prompt"
+        elif mode == "single_box":
+            label = f"YOLO joint {prompt_provenance['confidence']:.3f}"
+        else:
+            label = "Derived joint box"
         draw_box(preview, "both", box, label)
-        write_png(run_dir / "single_box_prompt.png", preview)
+        write_png(run_dir / f"{prefix}_prompt.png", preview)
     write_json(run_dir / "metadata.json", metadata)
     return {"metrics": metrics, "detection_status": status, "mask_details": processing}
 
 
-def run_sam(path, image, target, gt, settings, sam, predictor, dual, min_area, include_derived=True):
+def run_sam(path, image, target, gt, settings, sam, predictor, dual, min_area, include_derived=True,
+            detection_settings=None, manual=None):
     h, w = image.shape[:2]
     folder = target / "preprocessing"
     folder.mkdir()
@@ -140,9 +150,12 @@ def run_sam(path, image, target, gt, settings, sam, predictor, dual, min_area, i
                       "diagnostic": None if joint else "no box from the original joint detector at its operating point"})]
     if dual is not None:
         start = time.perf_counter()
-        detections = dual.predict(normalized, w, h)
+        if detection_settings is None:
+            detections, diagnostics = dual.predict(normalized, w, h), None
+        else:
+            detections, diagnostics = dual.predict_configured(image, normalized, detection_settings)
         timings["dual_yolo_ms"] = (time.perf_counter() - start) * 1000
-        metadata = export_boxes(image, detections, target, dual.checkpoint)
+        metadata = export_boxes(image, detections, target, dual.checkpoint, diagnostics)
         boxes = metadata["boxes"]
         variants.extend([
             ("derived_single_box", {"combined": boxes["both"]["preprocessing_xyxy"]} if boxes["both"] else {},
@@ -154,6 +167,16 @@ def run_sam(path, image, target, gt, settings, sam, predictor, dual, min_area, i
 
     if not include_derived:
         variants = [variant for variant in variants if variant[0] != "derived_single_box"]
+
+    manual_status = None
+    if manual:
+        manual_status = {**manual, "accepted": dual is not None and manual["side"] in metadata["missing"]}
+        if manual_status["accepted"]:
+            variants.append(("manual_prompt", {"combined": scale_box(manual["xyxy"], w, h, SIZE, SIZE)},
+                             manual_status))
+        else:
+            manual_status["reason"] = "Manual prompts apply only to a lung missing from automatic Dual Box."
+        write_json(target / "manual_prompt_request.json", manual_status)
 
     embeddings_before = sam.embeddings_computed
     if any(prompts for _, prompts, _ in variants):
@@ -167,9 +190,10 @@ def run_sam(path, image, target, gt, settings, sam, predictor, dual, min_area, i
         start = time.perf_counter()
         masks = sam.predict(prompts) if prompts else {}
         timings[mode + "_prompt_ms"] = (time.perf_counter() - start) * 1000
-        output[mode] = write_sam_variant(image, target / mode, mode, prompts, provenance, masks, gt, min_area)
+        output[mode] = write_sam_variant(image, target / mode, mode, prompts, provenance, masks,
+                                         None if mode == "manual_prompt" else gt, min_area)
     return {"variants": output, "timings": timings,
-            "embeddings_computed": sam.embeddings_computed - embeddings_before}
+            "embeddings_computed": sam.embeddings_computed - embeddings_before, "manual": manual_status}
 
 
 def run_hybrid(path, target, gt, engine):

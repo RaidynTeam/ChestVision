@@ -4,8 +4,9 @@ from html import escape
 import gradio as gr
 
 from core.contracts import ROOT
-from core.demo_assets import DEFAULTS, DUAL_MODE, EXAMPLES, MODES
-from ui.controller import empty, experiment, file_download, filter_metrics, img, input_preview, render, safe_run
+from core.detection_settings import ADAPTIVE, STANDARD
+from core.demo_assets import COMPARE, DEFAULTS, DUAL_MODE, EXAMPLES, MODES
+from ui.controller import default_heart, empty, experiment, file_download, filter_metrics, img, input_preview, render, safe_run
 from ui.results import benchmark
 
 START = "MCUCXR_0019_0"
@@ -69,9 +70,11 @@ def build(preflight, device):
                                 elem_id="study-note")
                     with gr.Accordion("Overlay controls", open=False):
                         opacity = gr.Slider(.15, .8, value=.43, step=.01, label="Overlay opacity")
-                        heart = gr.Checkbox(True, label="HybridGNet heart")
-                        landmarks = gr.Checkbox(True, label="HybridGNet landmark points")
-                        contours = gr.Checkbox(True, label="HybridGNet contours")
+                        show_right = gr.Checkbox(True, label="Show Right Lung")
+                        show_left = gr.Checkbox(True, label="Show Left Lung")
+                        heart = gr.Checkbox(True, label="Show Heart (HybridGNet)")
+                        landmarks = gr.Checkbox(True, label="Show Landmarks")
+                        contours = gr.Checkbox(True, label="Show Contours")
                         show_reference = gr.Checkbox(True, label="Show available manual lung masks")
                     with gr.Accordion("Advanced settings", open=False):
                         derived = gr.Checkbox(False, label="Include Derived Single Box in Compare All",
@@ -81,7 +84,25 @@ def build(preflight, device):
                         clip = gr.Number(DEFAULTS[1], label="CLAHE clip limit")
                         tiles = gr.Number(DEFAULTS[2], label="CLAHE grid", precision=0)
                         area = gr.Number(DEFAULTS[3], label="Minimum component area (256-space px)", precision=0)
+                        gr.Markdown("#### Dual Box detector")
+                        profile = gr.Radio((STANDARD, ADAPTIVE), value=STANDARD, label="Detection profile",
+                                           elem_id="detection-profile")
+                        confidence = gr.Number(.70, minimum=.10, maximum=1, label="YOLO confidence threshold",
+                                               elem_id="detection-confidence")
+                        nms_iou = gr.Number(.60, minimum=.10, maximum=1, label="NMS IoU threshold")
+                        resolution = gr.Dropdown((256, 384, 512, 640), value=256,
+                                                 label="Experimental detector resolution (px)")
+                        gr.Markdown("Adaptive recovery starts at the validated settings. Custom Dual Box thresholds or "
+                                    "detector resolutions are experimental. SAM always uses the 256 × 256 stack.")
                         default_button = gr.Button("Restore validated settings", size="sm")
+                    with gr.Accordion("Manual SAM Prompt — Experimental", open=False) as manual_panel:
+                        gr.Markdown("Enter a box for an automatically missing lung in the original image. "
+                                    "Manual SAM Prompt — Not Automatic YOLO Detection.")
+                        manual_side = gr.Dropdown([("Anatomical right", "right_lung"),
+                                                   ("Anatomical left", "left_lung")],
+                                                  value=None, label="Manual prompt side", elem_id="manual-side")
+                        manual_xyxy = gr.Textbox(label="Manual prompt XYXY (original pixels)",
+                                                 placeholder="x1, y1, x2, y2", elem_id="manual-xyxy")
             with gr.Column(scale=10, min_width=600):
                 summary = gr.Markdown("Choose a local example or upload an image. Results appear here after inference.",
                                       elem_id="summary-line")
@@ -96,6 +117,8 @@ def build(preflight, device):
                         with gr.Row():
                             derived_img = image("Derived Single Box", visible=False, height=255, elem_id="derived-view")
                             reference_img = image("Manual lung masks", visible=False, height=255)
+                            manual_img = image("Manual SAM Prompt — Not Automatic YOLO Detection",
+                                               visible=False, height=255, elem_id="manual-result")
                         gr.Markdown("Green = anatomical right · blue = anatomical left · "
                                     "muted red = HybridGNet heart · amber = combined prediction.")
                         with gr.Accordion("Current model provenance", open=False):
@@ -106,6 +129,7 @@ def build(preflight, device):
                                     "its validated letterbox input.")
                         preprocessing = gallery("Figure 5 intermediate outputs")
                     with gr.Tab("Bounding Boxes", id="boxes"):
+                        box_warning = gr.Markdown(elem_classes=["partial-warning"])
                         gr.Markdown("Amber is the derived enclosure. Green and blue show independent YOLO predictions.")
                         with gr.Row():
                             box_both = image("Both lungs · derived", height=225, elem_id="box-both")
@@ -115,10 +139,12 @@ def build(preflight, device):
                         joint = gallery("Original detector joint prediction")
                         coords = gr.JSON(label="Original XYXY, normalized coordinates, confidence and missing fields")
                     with gr.Tab("ROI Crops", id="crops"):
+                        crop_warning = gr.Markdown(elem_classes=["partial-warning"])
                         crop_note = gr.Markdown("")
                         crops = gallery("Original-image ROI crops")
                         gr.Markdown("Use the download tab for the lossless crop PNGs. SAM uses the whole image.")
                     with gr.Tab("Masks", id="masks"):
+                        mask_warning = gr.Markdown(elem_classes=["partial-warning"])
                         with gr.Row():
                             with gr.Column():
                                 raw = gallery("Raw segmentation", 2)
@@ -131,6 +157,7 @@ def build(preflight, device):
                         landmark_image = image("HybridGNet contours and heart", height=380, elem_id="landmark-view")
                         landmark_note = gr.Markdown("Run HybridGNet to display organ landmarks.")
                     with gr.Tab("Evaluation", id="evaluation"):
+                        eval_warning = gr.Markdown(elem_classes=["partial-warning"])
                         gr.Markdown("Metrics use combined lungs and native pixel distances. Inference time includes model computation "
                                     "and each method's input transforms. The run summary reports full job time before ZIP.")
                         chart = gr.HTML("<p>No current experiment.</p>", elem_id="current-chart")
@@ -172,12 +199,15 @@ def build(preflight, device):
         render_outputs = [summary, original, primary, second, single, dual, derived_img, reference_img,
                           box_both, box_right, box_left, box_all, joint, coords, crops, crop_note, preprocessing,
                           raw, processing, post, provenance, landmark_image, landmark_note, metrics, chart,
-                          rob_gallery, rob_table, rob_note, select_artifact, file, archive]
-        view_controls = [opacity, heart, landmarks, contours, show_reference]
+                          rob_gallery, rob_table, rob_note, select_artifact, file, archive,
+                          box_warning, crop_warning, mask_warning, eval_warning, manual_img]
+        view_controls = [opacity, heart, landmarks, contours, show_reference, show_right, show_left]
+        detect_controls = [profile, confidence, nms_iou, resolution, manual_side, manual_xyxy]
+        detector_numbers = [confidence, nms_iou, resolution]
         locked = [upload, example, mode, run_button, cpu_retry, reset, enabled, x, y, width, height,
-                  derived, gamma, clip, tiles, area, reset_occ, default_button, metric_stage]
+                  derived, gamma, clip, tiles, area, reset_occ, default_button, *detect_controls, metric_stage]
         opts = [upload, example, mode, derived]
-        rest = [gamma, clip, tiles, area, enabled, x, y, width, height, *view_controls]
+        rest = [gamma, clip, tiles, area, enabled, x, y, width, height, *view_controls, *detect_controls]
         prep_inputs = [upload, example, enabled, x, y, width, height]
         prep_outputs = [preview_a, preview_b, info]
 
@@ -187,7 +217,9 @@ def build(preflight, device):
                     gr.update(interactive=False, value="All stages")]
 
         def execute_job(*values):
-            return [*experiment(*values), *[gr.update(interactive=True) for _ in locked]]
+            adaptive = values[-6] == ADAPTIVE
+            return [*experiment(*values), *[gr.update(interactive=not (adaptive and control in detector_numbers))
+                                            for control in locked]]
 
         for button, selection in ((run_button, cuda_state), (cpu_retry, cpu_state)):
             button.click(pending, outputs=[run_id, *render_outputs, *locked], queue=False,
@@ -225,7 +257,9 @@ def build(preflight, device):
                 selected_original, inputs=prep_inputs, outputs=changed, queue=False, api_name=False)
         upload.clear(invalidate, outputs=[run_id, *render_outputs], queue=False, api_name=False).then(
             selected_original, inputs=prep_inputs, outputs=changed, queue=False, api_name=False)
-        mode.input(invalidate, outputs=[run_id, *render_outputs], queue=False, api_name=False).then(
+        mode.input(lambda value: [default_heart(value), gr.update(visible=value in (DUAL_MODE, COMPARE)),
+                                  None, *empty()], inputs=mode,
+                   outputs=[heart, manual_panel, run_id, *render_outputs], queue=False, api_name=False).then(
             selected_original, inputs=prep_inputs, outputs=changed, queue=False, api_name=False)
         for control in (enabled, x, y, width, height):
             control.input(input_preview, inputs=prep_inputs, outputs=prep_outputs, queue=False,
@@ -233,9 +267,17 @@ def build(preflight, device):
         reset_occ.click(lambda: OCCLUSION, outputs=[enabled, x, y, width, height],
                         queue=False, api_name=False).then(input_preview, inputs=prep_inputs, outputs=prep_outputs,
                                                          queue=False, api_name=False)
-        default_button.click(lambda: DEFAULTS, outputs=[gamma, clip, tiles, area], queue=False, api_name=False)
-        reset.click(lambda: [None, START, DUAL_MODE, False, *DEFAULTS, *OCCLUSION, .43, True, True, True, True, None, *empty()],
-                    outputs=[upload, example, mode, derived, *rest, run_id, *render_outputs],
+        def detector_defaults(selected):
+            return [gr.update(value=value, interactive=selected != ADAPTIVE) for value in (.70, .60, 256)]
+
+        profile.input(detector_defaults, inputs=profile, outputs=detector_numbers, queue=False, api_name=False)
+        default_button.click(lambda: [*DEFAULTS, STANDARD, *detector_defaults(STANDARD)],
+                             outputs=[gamma, clip, tiles, area, profile, *detector_numbers],
+                             queue=False, api_name=False)
+        reset.click(lambda: [None, START, DUAL_MODE, False, *DEFAULTS, *OCCLUSION,
+                             .43, True, True, True, True, True, True,
+                             STANDARD, *detector_defaults(STANDARD), None, "", gr.update(visible=True), None, *empty()],
+                    outputs=[upload, example, mode, derived, *rest, manual_panel, run_id, *render_outputs],
                     queue=False, api_name=False).then(selected_original, inputs=prep_inputs, outputs=changed,
                                                       queue=False, api_name=False)
     return demo

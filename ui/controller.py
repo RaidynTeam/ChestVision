@@ -8,6 +8,7 @@ import gradio as gr
 
 from core.demo_assets import RUNS, resolve_input, EXAMPLES, COMPARE
 from core.demo_export import artifacts
+from core.detection_settings import DetectionSettings
 from core.demo_runner import METHODS, run, organ_paths
 from core.figure5 import read_native
 from core.occlusion import occlude
@@ -57,9 +58,10 @@ def empty(status="Choose a local example or upload an image. Results appear here
     return [status, img(label="Original radiograph"), img(label="Segmentation overlay"),
             gr.update(visible=False), img(label="Original Single Box"), img(label="Dual Box"),
             img(label="Derived Single Box", visible=False), img(label="Manual lung masks", visible=False),
-            None, None, None, None, [], {}, [], "", [], [], {}, [], {}, None, "",
+            img(label="Both lungs · derived"), img(label="Anatomical right"),
+            img(label="Anatomical left"), img(label="All boxes"), [], {}, [], "", [], [], {}, [], {}, None, "",
             "", "<p>No current experiment.</p>", [], "", "", gr.update(choices=[], value=None),
-            None, None]
+            None, None, "", "", "", "", img(label="Manual SAM Prompt — Not Automatic YOLO Detection", visible=False)]
 
 
 def mask_summary(result):
@@ -75,24 +77,62 @@ def mask_summary(result):
     return "; ".join(states) if states else "Mask available"
 
 
-def render(root, opacity=.43, heart=True, landmarks=True, contours=True, show_reference=True):
+def default_heart(mode):
+    return mode != COMPARE
+
+
+def partial_messages(result):
+    missing = result.get("mask_details", {})
+    labels = [side.replace("_", " ").capitalize() for side, status in missing.items()
+              if side in ("left_lung", "right_lung") and status["status"] == "missing_prompt"]
+    if not labels:
+        return ("", "", "", "")
+    missing_text = " ".join(f"{label} not detected." for label in labels)
+    return (
+        f"**{missing_text}** Combined bounding box unavailable.",
+        f"**{missing_text}** " + " ".join(f"{label} ROI unavailable." for label in labels) + " Both-lung ROI unavailable.",
+        f"**{missing_text}** " + " ".join(f"SAM {label.lower()} prompt missing." for label in labels),
+        f"**{missing_text}** Available masks remain visible. Manual prompts are separate and do not count as YOLO detections.",
+    )
+
+
+def render(root, opacity=.43, heart=None, landmarks=True, contours=True, show_reference=True,
+           right=True, left=True):
     if root is None:
         return empty()
     report = json.loads((root / "evaluation.json").read_text())
     results, main = report["results"], report["results"]["original"]
-    images, cache = pictures(root, results, opacity, heart, landmarks, contours)
+    if heart is None:
+        heart = default_heart(report["mode"])
+    images, cache = pictures(root, results, opacity, heart, landmarks, contours, right, left)
+    partial = partial_messages(main.get("dual_box", {}))
     folder = root / "original"
     paired = report["reference"] is not None
     notes = []
     for key, result in main.items():
         state = "organ masks" if key == "hybridgnet" else result["detection_status"].replace("_", " ")
         notes.append(f"{METHODS[key]} · {state} · {mask_summary(result)}")
+    if partial[0]:
+        notes.append(partial[0])
+    automatic = main.get("dual_box", {})
+    recovered = {}
+    box_file = root / "original/detection/bounding_boxes.json"
+    if box_file.is_file():
+        details = json.loads(box_file.read_text(encoding="utf-8"))
+        recovered = ((details.get("diagnostics") or {}).get("recovery") or {}).get("recovered", {})
+    if recovered:
+        notes.extend(f"Adaptive recovery · {side.replace('_', ' ')} · confidence {item['confidence']:.6f} "
+                     f"· admitted at {item['threshold']:.2f}"
+                     for side, item in recovered.items())
+    manual_request = automatic.get("manual_request")
+    if manual_request and not manual_request.get("accepted"):
+        notes.append(manual_request["reason"])
     notes.extend(f"{info['engine']} worker · {info.get('arm', 'job')} · {info['error']}"
                  for info in report["errors"])
     status = (f"**{report['filename']} · {report['device'].upper()}** · "
               + ("Paired manual reference" if paired else "No manual reference")
               + f" · {report['job_ms_before_zip']/1000:.1f} s full job before ZIP"
-              + (" · Experimental preprocessing" if report["experimental"] else "")
+              + (" · Experimental settings" if report["experimental"] else "")
               + "\n\n" + ("\n".join("- " + note for note in notes) or "No model output was generated."))
     comparison = report["mode"] == COMPARE
     first = "hybridgnet" if comparison else next(iter(main), "")
@@ -153,6 +193,15 @@ def render(root, opacity=.43, heart=True, landmarks=True, contours=True, show_re
                                item["original_status"], item["occluded_status"],
                                mask_summary(results["original"][key]) if key in results["original"] else "worker failure",
                                mask_summary(results["occluded"][key]) if key in results["occluded"] else "worker failure"])
+    fine_tuned_boxes = coordinates.get("Fine-tuned detector and derived enclosure", {}).get("boxes", {})
+    box_panels = []
+    for key, label in (("both", "Both lungs · derived"), ("right", "Anatomical right"),
+                       ("left", "Anatomical left"), ("all", "All boxes")):
+        entry = fine_tuned_boxes.get(key)
+        if entry and "confidence" in entry:
+            label += f" · {entry['confidence']:.3f}" + (" recovered" if entry.get("provenance") else "")
+        path = preview(folder / "detection" / f"bbox_{key}.png", cache)
+        box_panels.append(img(path, label, bool(path) or not partial[0]))
     match = report["occlusion"]
     rob_note = (f"Applied rectangle in original XYXY pixels: {match['xyxy']}. "
                 + ("Both inputs use the same manual anatomy reference." if paired else "Agreement compares predictions.")
@@ -167,21 +216,26 @@ def render(root, opacity=.43, heart=True, landmarks=True, contours=True, show_re
             img(images.get("original-dual_box"), "Dual Box"),
             img(fifth, "Derived Single Box", bool(fifth)),
             img(images.get("reference"), "Manual lung masks", paired and show_reference),
-            *[preview(folder / "detection" / f"bbox_{key}.png", cache) for key in ("both", "right", "left", "all")],
+            *box_panels,
             boxes, coordinates, gallery_entries(crops, cache), " · ".join(dimensions),
             prep, gallery_entries(raw, cache), processing, gallery_entries(post, cache),
             report["provenance"], images.get("landmarks"), landmark_note, report_table(METRIC_COLUMNS, metrics_rows(results), "Current image metric table"),
             current_chart(results), rob_images, report_table(ROBUST_COLUMNS, robustness, "Occlusion metrics"), rob_note,
-            gr.update(choices=items, value=None), None, str(root / "ChestVision-experiment.zip")]
+            gr.update(choices=items, value=None), None, str(root / "ChestVision-experiment.zip"), *partial,
+            img(images.get("original-manual_prompt"), METHODS["manual_prompt"],
+                bool(images.get("original-manual_prompt")))]
 
 
 def experiment(upload, example, mode, derived, device, gamma, clip, tiles, min_area,
-               enabled, x, y, width, height, opacity, heart, landmarks, contours, show_reference):
+               enabled, x, y, width, height, opacity, heart, landmarks, contours, show_reference,
+               right, left, profile, confidence, nms_iou, resolution, manual_side, manual_xyxy):
     try:
         source = resolve_input(upload, example)
         root = run(source, mode, derived, device, (gamma, clip, tiles, min_area),
-                   (x, y, width, height) if enabled else None)
-        return root.name, *render(root, opacity, heart, landmarks, contours, show_reference)
+                   (x, y, width, height) if enabled else None,
+                   detection=DetectionSettings(confidence, nms_iou, int(resolution), profile),
+                   manual_side=manual_side, manual_xyxy=manual_xyxy)
+        return root.name, *render(root, opacity, heart, landmarks, contours, show_reference, right, left)
     except (ValueError, TypeError, RuntimeError, OSError, cv2.error) as error:
         return None, *empty(f"**Experiment stopped.** {error}")
 

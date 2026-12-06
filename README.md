@@ -12,7 +12,7 @@ The CLI supports independent HybridGNet and YOLOv5/SAM processes. With validated
 
 Open [the local application](http://127.0.0.1:7860). On Windows, `launch_demo.bat` opens the browser and enables the external-network guard. Run `launch_demo.bat preflight` for asset checks or add `--device cpu` to launch on CPU. The dashboard runs HybridGNet, original YOLO/SAM Single Box, Dual Box, and Compare All. The original CLI commands below remain available.
 
-[User guide](docs/user_guide.md) · [Classroom demo script](docs/demo_script.md) · [Presentation checklist](docs/presentation_checklist.md) · [Release and tests](docs/release.md)
+[User guide](docs/user_guide.md) · [Classroom demo script](docs/demo_script.md) · [Presentation checklist](docs/presentation_checklist.md) · [Release and tests](docs/release.md) · [V5 detection and validation](docs/v5-detection.md)
 
 ## Windows setup
 

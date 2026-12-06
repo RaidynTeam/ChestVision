@@ -18,6 +18,7 @@ import torch
 from core.contracts import ROOT, HYBRID_HASH, YOLO_HASH
 from core.demo_assets import DUAL, deploy_config, reference_paths
 from core.figure5 import Preprocessing, read_native
+from core.detection_settings import DetectionSettings
 from scripts.segment_lungs import run_hybrid, run_sam, write_json
 from scripts.setup_sam import REVISION, SAM_SHA256
 
@@ -53,6 +54,7 @@ def run(request):
     if request["paired"]:
         gt = dict(zip(("right_lung", "left_lung"),
                       [read_native(path) != 0 for path in reference_paths(request["paired"])], strict=True))
+    detection = DetectionSettings(**request["detection"]) if request.get("detection") else None
     for arm, path in request["inputs"].items():
         target = Path(path).parent
         try:
@@ -61,7 +63,9 @@ def run(request):
             else:
                 result = run_sam(Path(path), read_native(Path(path)), target, gt,
                                  Preprocessing(*request["advanced"][:3]), sam, base, dual,
-                                 request["advanced"][3], include_derived=request["derived"])
+                                 request["advanced"][3], include_derived=request["derived"],
+                                 detection_settings=detection,
+                                 manual=request.get("manual") if arm == "original" else None)
             report["results"][arm] = result
         except (RuntimeError, ValueError, OSError) as exc:
             report["results"][arm] = {"error": str(exc)}
