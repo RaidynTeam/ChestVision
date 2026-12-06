@@ -10,3 +10,6 @@ __pycache__/
 *.py[cod]
 *.pt
 *.pth
+/assets/montgomery/
+/assets/derived/
+/models/**/*.part

@@ -8,3 +8,11 @@
 
 For the downloaded Montgomery sample, all 12 `leftMask` foreground centroids lie on the viewer's left (normalized x 0.235–0.348), and all 12 `rightMask` centroids lie on the viewer's right (0.616–0.763). The validator maps these viewer-side directory names to the opposite anatomical side. Custom references default to anatomical folder labels and can opt into the viewer-side convention.
 
+
+## V3 engine and UI contract
+
+- `segment_lungs.py hybrid` runs the original contour model in its own process. `segment_lungs.py sam` provides Single Box, and adds Derived Single Box and Dual Box when supplied with matched validation and untouched-test detector reports that passed acceptance. A future Compare All action can run both processes for the same image.
+- Each original YOLO joint prediction carries its actual detector confidence. Each fine-tuned side has its actual anatomical class and confidence. The enclosure derives from both sides with no confidence field. A missing side has an explicit null and the envelope is unavailable. Raw and postprocessed masks have separate files. Clinical orientation beyond the stated standard frontal display is outside the contract.
+- Coordinates are original-image XYXY, normalized XYXY and external 256-pixel XYXY. The crop uses floor for top left, ceiling for bottom right, and exclusive maxima. No annotations are drawn in crops. The lossless original PNG and crops preserve decoded pixel values and bit depth.
+- The evaluation uses native image pixels, all defined organ comparisons and independent references. Missing masks score as empty for accuracy metrics. Hausdorff is symmetric maximum boundary distance in pixels and undefined for a missing prediction against a nonempty target. Means exclude undefined values and report the number of cases included.
+- Future tabs can read the original image, preprocessing, detection artifact and crop directories, raw masks, postprocessed masks, overlays, comparison panels, and metric JSON. Per-case directories can be bundled for export. Preserve the mask PNGs, box JSON, and landmark CSVs as standalone downloads.

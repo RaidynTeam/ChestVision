@@ -1,14 +1,14 @@
 # Development plan
 
-| Stage | Deliverable |
+| Stage | Status and deliverable |
 | --- | --- |
-| S00 | Preserve the CMPE405 checkout, establish the independent repository and environment, review the four references. |
-| S01 | Run the official HybridGNet demo architecture and checkpoint on real frontal radiographs. Save anatomical landmarks, masks and overlays. |
-| S02 | Evaluate the independently executable YOLOv5 lung-field detector on twelve radiographs with manual lung references. |
-| S03 | Integrate the official Meta SAM ViT-B, implement configurable Article 1 preprocessing and mask postprocessing, and validate prompt alignment. |
-| S04 | Add the Gradio upload, example selection, reset and independent inference modes. |
-| S05 | Add side-by-side previews and lung-only metrics, with ground-truth accuracy reported separately from agreement. |
-| S06 | Run configurable occlusion experiments and expose model failures. |
-| S07 | Verify offline use and package the presentation evidence. |
-
-The current authorization ends at S02. No training was performed.
+| S00–S02 | Independent workspace, original HybridGNet and original joint-box YOLOv5m evidence preserved. |
+| S02B | Verified Montgomery split and fine-tuned class-specific YOLOv5m with acceptance on the untouched test set. |
+| S03A | Three original-coordinate box views, a combined view, and three lossless ROI crops when available. |
+| S03B | Native input preservation and the 256-pixel Figure 5 preprocessing stack. |
+| S03C | Original Meta SAM ViT-B with the original YOLOv5m joint prediction. |
+| S03D | Independent dual prompts and the controlled derived joint prompt using the same SAM embedding. |
+| S03E | Component filtering, 3×3 opening and closing, nearest-neighbor restoration, and retained raw masks. |
+| S03F | Paired four-method evaluations with verified visual evidence. |
+| S04 | Future local Gradio image upload, engine selection and output tabs. |
+| S05–S07 | Future interactive comparison, robustness controls and release packaging. |

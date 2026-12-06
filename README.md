@@ -2,11 +2,11 @@
 
 Educational research prototype for Group 1, Topic 14, AING/CMPE/CMSE 425. For course experiments only. Do not use for medical diagnosis.
 
-This checkout covers S00–S02. It provides independent local validation commands for the official HybridGNet demo and a pretrained YOLOv5 lung-field detector. See [experiment results](docs/experiments.md), [model sources](docs/sources.md), and [licenses](LICENSES.md).
+The CLI supports independent HybridGNet and YOLOv5/SAM processes. With validated detector reports, the SAM process exports original Single Box, derived Single Box, and Dual Box results on the same image. The report and presentation scripts compare those outputs with HybridGNet and manual lung masks. See [experiments](docs/experiments.md), [architecture](docs/architecture.md), and [licenses](LICENSES.md).
 
 ## Windows setup
 
-Prerequisites are Git and uv. Open PowerShell in this checkout. The commands keep the Python runtime and package cache inside the project.
+Prerequisites are Git, curl.exe and uv. Open PowerShell in this checkout. Skip environment creation if the verified `.venv` already exists.
 
 ```powershell
 $env:UV_CACHE_DIR = "$PWD/.cache/uv"
@@ -15,22 +15,43 @@ uv venv --managed-python --python 3.11.15 .venv
 uv pip install --python .venv/Scripts/python.exe torch==2.7.1 torchvision==0.22.1 --index-url https://download.pytorch.org/whl/cu126
 uv pip install --python .venv/Scripts/python.exe -r requirements.txt
 uv pip check --python .venv/Scripts/python.exe
-.venv/Scripts/python.exe scripts/setup_models.py --examples
+$py = ".venv/Scripts/python.exe"
+& $py scripts/setup_models.py --examples
+& $py scripts/setup_sam.py
+& $py scripts/acquire_montgomery.py
+& $py scripts/prepare_lung_fields.py --seed 425
 ```
 
-On a CPU-only machine, use `https://download.pytorch.org/whl/cpu` as the PyTorch index. The CUDA build can also run on CPU with `--device cpu` or automatically when CUDA is unavailable.
+For a CPU-only inference installation, use the PyTorch `https://download.pytorch.org/whl/cpu` index. GPU training uses the CUDA environment; the CLI defaults to the available CUDA device and supports `--device cpu` for inference. Provide new output paths for repeat runs. Dataset preparation writes a new fixed partition directory. Use `--destination` when generating a separate dataset.
 
-## Run locally
+## Reproduce training and validation
 
 ```powershell
-.venv/Scripts/python.exe app.py hybrid --device auto --output outputs/hybrid-local
-.venv/Scripts/python.exe app.py yolo --device auto --output outputs/yolo-local
-.venv/Scripts/python.exe app.py yolo --device auto --image-size 256 --resize stretch --output outputs/yolo-256-local
-.venv/Scripts/python.exe app.py yolo --device auto --confidence 0.25 --output outputs/yolo-low-conf-local
+$py = ".venv/Scripts/python.exe"
+& $py scripts/train_lung_fields.py --epochs 2 --batch 16 --output outputs/repro-feasibility
+& $py scripts/train_lung_fields.py --epochs 70 --patience 18 --batch 16 --output outputs/repro-yolov5m
+$trained = "outputs/repro-yolov5m"
+$ckpt = "$trained/weights/best.pt"
+$training = "$trained/summary.json"
+$val = "$trained/validation.json"
+$test = "$trained/test.json"
+& $py scripts/validate_lung_fields.py --partition val --checkpoint $ckpt --training-summary $training --output $val
+& $py scripts/validate_lung_fields.py --partition test --checkpoint $ckpt --training-summary $training --operating-point $val --output $test
+& $py scripts/validate_lung_fields.py --partition benchmark --checkpoint $ckpt --training-summary $training --operating-point $val --output "$trained/benchmark.json"
 ```
 
-Each command runs one engine and accepts a PNG or JPEG file or directory via `--input`. Use a new output directory per run. Ground truth is loaded automatically for the bundled Montgomery input. For another batch, pass `--ground-truth` with a directory containing matching filenames under `leftMask/` and `rightMask/`. Custom folders use anatomical side labels by default. Pass `--reference-sides viewer` for folders labeled from the viewer's perspective. Predictions execute offline after setup. Standard PA display orientation is required for interpreting the detector's side labels.
+The `summary.json` hash authenticates locally generated weights against that specific run. The two detector reports lock the operating point for dual-prompt use. The original weights remain available for the independent single-prompt experiment. Use the same frozen reports for comparison figures.
 
-The validation JSON records settings, checkpoint checksum, runtime versions, per-image timings, and metrics. HybridGNet writes three masks, three landmark CSV files, and an overlay per image. YOLOv5 writes all retained boxes, the best candidate per side, and visual overlays of selected and reference boxes.
+## Segmentation and comparison
 
-See [the roadmap](docs/plan.md) for SAM and Gradio integration.
+```powershell
+$py = ".venv/Scripts/python.exe"
+$val = "outputs/s02b-yolov5m/validation.json"
+$test = "outputs/s02b-yolov5m/test.json"
+& $py scripts/segment_lungs.py sam --partition test --validation-report $val --heldout-detector-report $test --output outputs/sam-local
+& $py scripts/segment_lungs.py hybrid --partition test --output outputs/hybrid-local
+& $py scripts/present_lung_results.py --sam outputs/sam-local --hybrid outputs/hybrid-local --output outputs/presentation-local
+& $py -m unittest discover -s tests -v
+```
+
+For the independent original Single Box experiment, omit both detector report arguments. For a single standard frontal PNG or JPEG, use `--input path/to/image.png` in place of the dataset partition. External images have no reference metrics unless processed as part of a paired dataset. Provide standard frontal orientation with the patient's right on the viewer's left. The CLI interprets rather than detects orientation. The original S00–S02 validation entry points remain available through `app.py`.
