@@ -114,28 +114,30 @@ def write_sam_variant(image, run_dir, mode, prompts, prompt_provenance, predicti
     return {"metrics": metrics, "detection_status": status, "mask_details": processing}
 
 
-def run_sam(path, image, target, gt, settings, sam, predictor, dual, min_area):
+def run_sam(path, image, target, gt, settings, sam, predictor, dual, min_area, include_derived=True):
     h, w = image.shape[:2]
     folder = target / "preprocessing"
     folder.mkdir()
     start = time.perf_counter()
     resized, normalized, clahe, gamma, stack = prepare(image, settings)
-    base_gray = read_image(path)
+    base_gray = read_image(path) if predictor is not None else None
     timings = {"preprocessing_ms": (time.perf_counter() - start) * 1000}
     for name, value in (("resized_256", resized), ("normalized", normalized), ("clahe", clahe),
                         ("gamma_corrected", gamma), ("stacked_3channel", cv2.cvtColor(stack, cv2.COLOR_RGB2BGR))):
         write_png(folder / f"{name}.png", value)
 
-    start = time.perf_counter()
-    baseline_candidates = predictor.predict(base_gray)
-    joint = baseline_candidates[0] if baseline_candidates else None
-    timings["original_yolo_ms"] = (time.perf_counter() - start) * 1000
-    variants = [("single_box", {} if joint is None else
-                 {"combined": scale_box(joint.box, w, h, SIZE, SIZE)},
-                 {"source": "original YOLOv5m actual joint prediction", "checkpoint_sha256": YOLO_HASH,
-                  "confidence": joint.confidence if joint else None, "original_xyxy": joint.box if joint else None,
-                  "retained_detector_candidates": [asdict(item) for item in baseline_candidates],
-                  "diagnostic": None if joint else "no box from the original joint detector at its operating point"})]
+    variants = []
+    if predictor is not None:
+        start = time.perf_counter()
+        baseline_candidates = predictor.predict(base_gray)
+        joint = baseline_candidates[0] if baseline_candidates else None
+        timings["original_yolo_ms"] = (time.perf_counter() - start) * 1000
+        variants = [("single_box", {} if joint is None else
+                     {"combined": scale_box(joint.box, w, h, SIZE, SIZE)},
+                     {"source": "original YOLOv5m actual joint prediction", "checkpoint_sha256": YOLO_HASH,
+                      "confidence": joint.confidence if joint else None, "original_xyxy": joint.box if joint else None,
+                      "retained_detector_candidates": [asdict(item) for item in baseline_candidates],
+                      "diagnostic": None if joint else "no box from the original joint detector at its operating point"})]
     if dual is not None:
         start = time.perf_counter()
         detections = dual.predict(normalized, w, h)
@@ -149,6 +151,9 @@ def run_sam(path, image, target, gt, settings, sam, predictor, dual, min_area):
                           for side, key in zip(SIDES, ("right", "left"), strict=True) if boxes[key]},
              {"source": "two individual YOLOv5m detections", "checkpoint_sha256": dual.checksum}),
         ])
+
+    if not include_derived:
+        variants = [variant for variant in variants if variant[0] != "derived_single_box"]
 
     embeddings_before = sam.embeddings_computed
     if any(prompts for _, prompts, _ in variants):

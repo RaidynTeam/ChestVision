@@ -4,6 +4,16 @@ Educational research prototype for Group 1, Topic 14, AING/CMPE/CMSE 425. For co
 
 The CLI supports independent HybridGNet and YOLOv5/SAM processes. With validated detector reports, the SAM process exports original Single Box, derived Single Box, and Dual Box results on the same image. The report and presentation scripts compare those outputs with HybridGNet and manual lung masks. See [experiments](docs/experiments.md), [architecture](docs/architecture.md), and [licenses](LICENSES.md).
 
+## Launch the dashboard
+
+```powershell
+.venv/Scripts/python.exe gui.py
+```
+
+Open [the local application](http://127.0.0.1:7860). On Windows, `launch_demo.bat` opens the browser and enables the external-network guard. Run `launch_demo.bat preflight` for asset checks or add `--device cpu` to launch on CPU. The dashboard runs HybridGNet, original YOLO/SAM Single Box, Dual Box, and Compare All. The original CLI commands below remain available.
+
+[User guide](docs/user_guide.md) · [Classroom demo script](docs/demo_script.md) · [Presentation checklist](docs/presentation_checklist.md) · [Release and tests](docs/release.md)
+
 ## Windows setup
 
 Prerequisites are Git, curl.exe and uv. Open PowerShell in this checkout. Skip environment creation if the verified `.venv` already exists.

@@ -10,5 +10,7 @@
 | S03D | Independent dual prompts and the controlled derived joint prompt using the same SAM embedding. |
 | S03E | Component filtering, 3×3 opening and closing, nearest-neighbor restoration, and retained raw masks. |
 | S03F | Paired four-method evaluations with verified visual evidence. |
-| S04 | Future local Gradio image upload, engine selection and output tabs. |
-| S05–S07 | Future interactive comparison, robustness controls and release packaging. |
+| S04 | Loopback Gradio dashboard, native uploads, mode routing and sequential workers. |
+| S05 | Current-image metrics, separate benchmark, box and crop inspection, and exports. |
+| S06 | Original-versus-occluded inference and robustness report. |
+| S07 | Offline browser verification, launcher, guides and presentation screenshots. |

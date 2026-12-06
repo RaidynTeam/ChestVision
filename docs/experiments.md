@@ -49,3 +49,7 @@ Torch Geometric 2.3 sparse pooling requires tensor version counters. The HybridG
 ## V3 continuation
 
 See [V3 results](v3-results.md) for detector fine-tuning, the untouched-test and benchmark reports, and the new SAM comparisons. The historical S01–S02 outputs and numbers above are preserved.
+
+## V4 dashboard experiments
+
+Gradio has separate current and historical metric panels. For current paired cases the workers evaluate the selected algorithms with the existing V3 definitions. For unpaired uploads, ground-truth accuracy is unavailable. Robustness runs repeat the same model on the original and occluded inputs with the rectangle stored in run metadata. See [release verification](release.md); these runs do not update the frozen V3 held-out results.

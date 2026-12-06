@@ -16,3 +16,9 @@ For the downloaded Montgomery sample, all 12 `leftMask` foreground centroids lie
 - Coordinates are original-image XYXY, normalized XYXY and external 256-pixel XYXY. The crop uses floor for top left, ceiling for bottom right, and exclusive maxima. No annotations are drawn in crops. The lossless original PNG and crops preserve decoded pixel values and bit depth.
 - The evaluation uses native image pixels, all defined organ comparisons and independent references. Missing masks score as empty for accuracy metrics. Hausdorff is symmetric maximum boundary distance in pixels and undefined for a missing prediction against a nonempty target. Means exclude undefined values and report the number of cases included.
 - Future tabs can read the original image, preprocessing, detection artifact and crop directories, raw masks, postprocessed masks, overlays, comparison panels, and metric JSON. Per-case directories can be bundled for export. Preserve the mask PNGs, box JSON, and landmark CSVs as standalone downloads.
+
+## V4 dashboard contracts
+
+Only explicitly selected local examples attach paired manual masks. Arbitrary uploads are validated inside Gradio's project-local upload cache and copied byte-for-byte before inference. Occlusion coordinates are stored as exclusive original-image XYXY, along with the requested percentages. For a paired example both runs use the same manual masks. Agreement in the robustness table compares the original and occluded predictions.
+
+`configuration.json` records the input, device, model mode, geometry and preprocessing. `evaluation.json` adds actual per-arm outputs, timing, statuses, metrics and provenance. Exports include only result files under the current run. Benchmark JSON is opened separately for the historical table. A failed worker cannot substitute another method's result.
