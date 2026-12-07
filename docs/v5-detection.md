@@ -21,7 +21,9 @@ The best left-class prediction scored 0.697894 (objectness multiplied by class p
 
 All operating points used the same CUDA prediction tensor and 0.60 NMS IoU. Right native XYXY was (555.06, 353.00, 1420.38, 2171.61). Left native XYXY was (1590.35, 305.11, 2382.92, 1752.83) wherever selected. No extra boxes survived NMS as confidence decreased below 0.60, and none failed coordinate validation. The 256 × 256 forward pass took 60.2 ms with 185.1 MiB peak PyTorch CUDA allocation for this diagnostic. Recovery at 256 made the conditional alternative-resolution sweep unnecessary. [Sweep summary](../outputs/v5-1104-diagnostics/summary.json).
 
-## Application behavior
+## Historical V5 application behavior
+
+The current V6 interface uses adaptive recovery internally and removes the controls described in this section. [Current workflow](user_guide.md).
 
 - **Article Standard** starts at confidence 0.70, NMS IoU 0.60 and 256 × 256. Under **Advanced settings**, change thresholds or choose a 384, 512 or 640 detector input for an experimental Dual Box run. The detector boxes map through native XYXY to the 256 × 256 SAM prompt space. **Restore validated settings** restores those operating values and the default profile.
 - **Adaptive Detection** first evaluates the validated settings. It checks successively at 0.50, 0.30 and 0.15 only while an anatomical class is missing, reusing one forward pass. It preserves the original selected boxes and tests candidate coordinates, frontal laterality by horizontal center, and IoU ≤ 0.25 against the already selected opposite lung. There is no bilateral size or symmetry requirement. On 1104.png it retained the original right score 0.938851 and admitted the left at the 0.50 stage with score 0.697894 and provenance `adaptive_yolo_candidate`.

@@ -10,7 +10,7 @@ Use Windows PowerShell with Git, GitHub CLI, uv and Windows curl installed. Sign
 gh auth status
 gh repo clone RaidynTeam/ChestVision-425
 Set-Location ChestVision-425
-git switch --detach v1.0.0
+git switch main
 $env:UV_CACHE_DIR = "$PWD/.cache/uv"
 $env:UV_PYTHON_INSTALL_DIR = "$PWD/.python"
 uv venv --managed-python --python 3.11.15 .venv
@@ -38,19 +38,20 @@ Open [the local app](http://127.0.0.1:7860). The address is available only while
 
 ## Recommended live demonstration
 
-1. Select the local example `MCUCXR_0019_0`. Choose **YOLOv5 + SAM ViT-B — Dual Box** and click **Run segmentation**.
-2. Open **Preprocessing** for the Article 1 Figure 5 workflow. Open **Bounding Boxes** to show the derived both-lung enclosure and two anatomical boxes. Open **ROI Crops** for all three native crops and **Masks** for raw and postprocessed outputs.
-3. Switch to **HybridGNet**, rerun and show the lung and heart overlays. Open **Landmarks**.
-4. Switch to **Compare All**, rerun and open **Evaluation**. Explain that this example has paired manual masks and that the current scores measure lungs. The heart layer is available under **Overlay controls**.
-5. If time permits, enable artificial occlusion in **Robustness**, or choose **Adaptive Detection** in **Advanced settings**. Adaptive recovery may make no change on a complete detection.
-6. Open **Downloads** and export the experiment ZIP.
+1. Upload `assets/montgomery/images/MCUCXR_0019_0.png`, select **YOLOv5 + SAM ViT-B — Dual Box** and click **Run Segmentation**.
+2. Open **Preprocessing**, then **Bounding Boxes** and **ROI Crops** to show the two anatomical boxes, their derived enclosure and the three crops. Use **Masks** to show raw and postprocessed outputs.
+3. Switch to **HybridGNet**, rerun and open **Landmarks** to see all 120 points. Its standalone overlay includes the heart.
+4. Switch to **Compare All**, rerun and open **Evaluation**. Exact copies of the four installed example PNGs match their verified paired manual masks. Other uploads show N/A for reference-dependent metrics.
+5. Beneath the results, export the current overlay as **PNG**, a readable experiment summary as **TXT**, or all applicable artifacts as **ZIP**. Use **Reset** to start a new comparison.
+
+For a second case, upload `assets/montgomery/images/MCUCXR_0251_1.png`. The two other installed examples are `assets/montgomery/images/MCUCXR_0068_0.png` and `assets/montgomery/images/MCUCXR_0001_0.png`.
 
 ## Model explanation
 
 - **HybridGNet** estimates anatomical landmarks and masks for the right lung, left lung and heart.
 - **Single Box** uses the upstream YOLOv5m's joint lung prediction as one SAM ViT-B prompt. **Dual Box** uses the fine-tuned YOLOv5m to prompt SAM separately for each lung. YOLO/SAM targets lungs.
-- **Compare All** runs the three primary methods side by side. The optional Derived Single Box uses the enclosure of both independent predictions.
-- **Article Standard** uses the frozen Dual Box operating point. **Adaptive Detection** experimentally checks lower scores for a missing lung class and flags any recovered prediction.
+- **Compare All** runs the three primary methods side by side. The separate Derived Single Box experiment remains available through the research CLI.
+- **Adaptive Detection** uses the standard 0.70 starting threshold and checks 0.50, 0.30 and 0.15 only for missing classes. A recovered box is flagged. The frozen **Article Standard** configuration remains available through the CLI.
 
 ## Troubleshooting
 
@@ -58,9 +59,9 @@ Open [the local app](http://127.0.0.1:7860). The address is available only while
 | --- | --- |
 | Missing checkpoint | Check private release access with `gh auth status`, then rerun `& $py scripts/setup_release.py`. For an authorized local copy, pass `--checkpoint-file "path/to/yolov5_lung_fields_best.pt"`. |
 | Missing example or mask | Reconnect to the internet and rerun setup to retrieve the missing NIH files. |
-| CUDA error | Use **CPU retry** or restart with `.\launch_demo.bat --device cpu`. |
+| CUDA error | Restart with `.\launch_demo.bat --device cpu`. |
 | Port in use | Run `.\launch_demo.bat --port 7861` and open [port 7861](http://127.0.0.1:7861). |
-| Partial lung detection | Read the missing-side warning. Enable **Adaptive Detection** or supply an explicitly labeled manual SAM prompt. |
+| Partial lung detection | Read the missing-side warning. The UI has already attempted adaptive recovery. Inspect the available result and review the TXT or ZIP provenance. |
 | Offline rehearsal | Run preflight after setup, then launch using the commands above. |
 
 ## Important limitations

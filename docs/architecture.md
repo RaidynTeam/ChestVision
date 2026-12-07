@@ -27,3 +27,9 @@ Article 1 used purpose-trained SAM and its own datasets and detector training. T
 ## V4 local dashboard
 
 The Gradio process binds to loopback and sends only project-controlled inputs and flags to the per-engine worker. HybridGNet and YOLO/SAM remain in separate processes, and Compare All executes them sequentially. The SAM worker executes only requested detector branches and reuses an embedding per image across compatible prompts. Robustness sends two immutable input paths to each worker so it can reuse the loaded models. Each job persists under `outputs/gui_runs/cv-*`, with the original and occluded arms separated.
+
+## V6 presentation interface
+
+The UI holds one active experiment ID per browser session and invalidates results on upload, model changes and reset. The selected model determines routing. A completed run determines which result sections appear. Worker processes remain serialized and retain the original segmentation implementations.
+
+The GUI uses V5 adaptive recovery for both Dual Box modes. CLI Article Standard remains frozen. An upload is paired only if its bytes are identical to one of the installed NIH examples and both reference masks are present. Display previews are separate from native artifacts. The exporter adds original-geometry joint crops, labeled native comparisons, and a UTF-8 summary before the existing ZIP writer collects the current run. Raw worker logs and internal previews remain outside the ZIP.

@@ -17,3 +17,7 @@ The two-epoch GPU feasibility run confirmed head transfer and memory fit. Its as
 ## V4 release
 
 Commit `452abd7` checkpoints the validated S02B–S03F implementation and documentation after the original 14 tests and 19-case artifact verification passed. S04–S07 added the local GUI, isolated jobs, interactive comparison, native exports and occlusion. Results remain below the local output root and original benchmarks are preserved.
+
+## V6 presentation polish
+
+The minimal light interface introduces one upload and one model selection, removes visible research controls, and exposes result tabs based on the completed run. Adaptive recovery for missing Dual Box classes is a GUI policy using the V5 implementation. PNG, TXT and ZIP downloads are bound to the current run. The model weights, validated preprocessing, and frozen bench records remain unchanged. [Current guide](user_guide.md).

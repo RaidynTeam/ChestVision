@@ -10,12 +10,12 @@ def artifacts(root):
         relative = path.relative_to(root)
         if (path.is_file() and not path.is_symlink() and path.resolve().is_relative_to(root)
                 and "_preview" not in relative.parts and not path.name.startswith("worker-")
-                and path.suffix.lower() in EXTENSIONS):
+                and (path.suffix.lower() in EXTENSIONS or relative.as_posix() == f"{root.name}-summary.txt")):
             yield path
 
 
-def make_archive(root):
-    archive = root / "ChestVision-experiment.zip"
+def make_archive(root, filename="ChestVision-experiment.zip"):
+    archive = root / filename
     members = list(artifacts(root))
     with ZipFile(archive, "x", compression=ZIP_STORED, allowZip64=True) as output:
         for path in members:

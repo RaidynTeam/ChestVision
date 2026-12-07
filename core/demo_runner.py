@@ -14,7 +14,7 @@ import numpy as np
 from core.contracts import ROOT, SIDES
 from core.demo_assets import DEFAULTS, RUNS, route, reference_paths
 from core.demo_export import make_archive
-from core.detection_settings import DetectionSettings, parse_manual
+from core.detection_settings import ADAPTIVE, RECOVERY_THRESHOLDS, DetectionSettings, parse_manual
 from core.figure5 import read_native, write_png
 from core.occlusion import occlude
 from scripts.segment_lungs import write_json
@@ -152,7 +152,7 @@ def outcome(root, arms, workers, device):
 
 
 def run(source, mode, derived, device, advanced=DEFAULTS, rectangle=None, executor=execute,
-        *, detection=None, manual_side=None, manual_xyxy=None):
+        *, detection=None, manual_side=None, manual_xyxy=None, presentation=False):
     start = time.perf_counter()
     routing = route(mode, derived)
     if device not in {"cpu", "cuda"}:
@@ -197,6 +197,8 @@ def run(source, mode, derived, device, advanced=DEFAULTS, rectangle=None, execut
               "experimental": advanced != list(DEFAULTS) or bool(manual or detection and detection["experimental"]),
               "orientation": "Standard frontal display, patient right at viewer left",
               "occlusion": geometry, "reference_policy": "same native manual anatomy for both arms" if paired else None}
+    if presentation and detection and detection["profile"] == ADAPTIVE:
+        config["adaptive_recovery_thresholds"] = RECOVERY_THRESHOLDS
     write_json(root / "configuration.json", config)
     workers = {}
     for engine, single, dual, derived in routing:
@@ -209,6 +211,9 @@ def run(source, mode, derived, device, advanced=DEFAULTS, rectangle=None, execut
     report = {**config, "results": results, "errors": errors, "robustness": robustness,
               "provenance": {key: value.get("provenance") for key, value in workers.items()},
               "job_ms_before_zip": (time.perf_counter()-start)*1000}
+    if presentation:
+        from core.presentation_export import prepare_presentation
+        prepare_presentation(root, report)
     write_json(root / "evaluation.json", report)
-    make_archive(root)
+    make_archive(root, f"{root.name}-experiment.zip" if presentation else "ChestVision-experiment.zip")
     return root

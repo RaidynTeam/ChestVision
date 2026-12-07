@@ -21,7 +21,9 @@ def local_template():
     # Gradio 5.42 chooses built-in widget translations from navigator.language.
     source = source.replace("<head>", """<head><script>
     Object.defineProperty(navigator, "language", {value:"en-US", configurable:true});
-    document.documentElement.classList.add("dark");
+    const match = window.matchMedia.bind(window);
+    window.matchMedia = query => query.includes("prefers-color-scheme") ? match("not all") : match(query);
+    document.documentElement.style.colorScheme = "light";
     </script>""", 1)
     env.loader = ChoiceLoader([DictLoader({name: source}), env.loader])
 

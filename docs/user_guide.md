@@ -1,16 +1,19 @@
 # ChestVision user guide
 
-1. Run `launch_demo.bat` from the ChestVision project. The browser opens at `http://127.0.0.1:7860`.
-2. Select a bundled example or upload a PNG or JPEG with standard frontal orientation. The patient's right appears on the viewer's left.
-3. Choose HybridGNet, Single Box, Dual Box, or Compare All. Dual Box is the default. Use Advanced Settings to add Derived Single Box to Compare All.
-4. Click **Run segmentation**. The Results tab shows the image and overlays. Method status and any CUDA or worker failures are shown above the tabs. **CPU retry** reruns the current selection on CPU.
-5. Inspect the preprocessing, box coordinates, native crops, raw and postprocessed masks, landmarks and current evaluation. Use **Download Complete Experiment** to retrieve the native files, or choose an individual artifact.
-6. In Robustness, enable occlusion and set the horizontal/vertical position and dimensions in percent. The preview updates immediately. Run the model again to compare both inputs. Box coordinates and measurements stay in the original image frame.
+1. Install the local model assets and Python environment. Run `.\launch_demo.bat preflight` from the repository root, then `.\launch_demo.bat`. [Setup and troubleshooting](../LIVE_DEMO.md).
+2. Upload a frontal PNG or JPEG with the patient's anatomical right on the viewer's left. The upload retains its original bytes and bit depth.
+3. Select a model and click **Run Segmentation**. The result area shows the tabs supported by the completed run. Changing the image or model clears the old results and links.
+4. Select an artifact under **PNG image** or keep the default final overlay. **Export TXT** describes the current experiment and **Export ZIP** includes the original input, native artifacts and metadata. **Reset** clears the screen and returns to Dual Box. Saved runs persist under `outputs/gui_runs/`.
 
-The four local examples include both held-out and prior benchmark cases. Only built-in paired examples have automatic access to the manual reference masks. Uploaded files remain unpaired even when their names match a bundled case. For unpaired inputs the interface reports timing, area and status while accuracy metrics show N/A. Arbitrary external reference-mask uploads are outside the current interface.
+| Workflow | Image to upload |
+| --- | --- |
+| First presentation example | `assets/montgomery/images/MCUCXR_0019_0.png` |
+| Challenging comparison | `assets/montgomery/images/MCUCXR_0251_1.png` |
+| Joint-box limitations | `assets/montgomery/images/MCUCXR_0068_0.png` |
+| Prior benchmark example | `assets/montgomery/images/MCUCXR_0001_0.png` |
 
-**Presentation view** keeps the image, model and run controls prominent. **Reset experiment** clears the current session's displayed results and returns to the default local example. It preserves previously saved experiments. **Restore validated settings** resets Figure 5 preprocessing and the component area threshold. Changes affect the next run and are labeled experimental.
+Evaluation uses the paired masks only when the upload exactly matches the bytes of an installed example. Other uploads show N/A for accuracy metrics and retain available inference timing. Compare All uses a lung-only HybridGNet overlay in Results. The heart remains visible in Masks and Landmarks and is included in the ZIP.
 
-A red HybridGNet overlay denotes the heart. Green and blue denote the anatomical right and left lungs. Amber denotes a joint region. HybridGNet displays its three organ masks and counts of 44 right-lung, 50 left-lung, and 26 heart landmarks. Lung-only evaluation excludes the heart.
+Dual Box and Compare All use the existing V5 Adaptive Detection policy. The detector first evaluates 0.70 confidence with NMS IoU 0.60 and retains its accepted boxes. It checks 0.50, 0.30 and 0.15 only for missing classes, reusing one neural forward pass. If a valid candidate is absent, ChestVision reports the affected side and preserves any available mask. The research CLI retains the frozen Article Standard configuration. [Algorithm and historical experiment results](v5-detection.md).
 
-See [presentation checklist](presentation_checklist.md) and [scope and limitations](release.md).
+The GUI runs locally on [port 7860](http://127.0.0.1:7860). Restart with `.\launch_demo.bat --device cpu` for CPU inference. Manual prompts, experimental detector settings, derived Single Box and occlusion remain in the research implementation and evidence. [Architecture](architecture.md).
