@@ -1,87 +1,51 @@
-# ChestVision-425
+# ChestVision
 
-## Download ChestVision Desktop
+ChestVision is a research prototype for comparing lung segmentation methods on frontal chest radiographs. It runs locally and shows the original image beside predictions from YOLOv5 + SAM and HybridGNet. The comparison exposes the detector boxes, anatomical landmarks, and binary masks so that differences can be inspected visually.
 
-| Platform | Download |
+## Get started
+
+- **Desktop:** Follow the [desktop setup guide](https://github.com/RaidynTeam/ChestVision/blob/desktop-executable/LIVE_DEMO.md). Import a PNG or JPEG with **Choose image…**, compare the two outputs, and export a PNG, TXT summary, or ZIP of the run. Completed comparisons can be reopened from **Recents**.
+- **Packaged builds:** The [desktop workflow](https://github.com/RaidynTeam/ChestVision/actions/workflows/build-desktop.yml) builds a single Windows x64 EXE and an Apple Silicon Mac app. See [desktop packaging](https://github.com/RaidynTeam/ChestVision/blob/desktop-executable/docs/desktop.md) for the public packaging policy and build instructions.
+- **Research CLI:** See [reproducing the benchmark](docs/reproduce.md) for model setup, data preparation, and evaluation commands.
+- **Web interface:** The Gradio interface is maintained on [`main`](https://github.com/RaidynTeam/ChestVision/tree/main). See the [web quick start](https://github.com/RaidynTeam/ChestVision/blob/main/LIVE_DEMO.md).
+
+## Methods
+
+| Pipeline | What ChestVision runs |
 | --- | --- |
-| Windows x64 | [ChestVision.exe](https://github.com/RaidynTeam/ChestVision/releases/latest/download/ChestVision.exe) |
-| macOS Apple Silicon | [ChestVision.app ZIP](https://github.com/RaidynTeam/ChestVision/releases/latest/download/ChestVision-macOS-arm64.zip) |
+| YOLOv5 + SAM ViT-B | A YOLOv5m v7.0 detector fine-tuned to produce one box per lung. The boxes prompt the original, frozen Meta SAM ViT-B checkpoint. The two predicted masks are postprocessed and combined. |
+| HybridGNet | The authors’ [pinned demo checkpoint](https://huggingface.co/spaces/ngaggion/Chest-x-ray-HybridGNet-Segmentation/tree/d7d81fd9f63040b1ce55c1d9b01773b245b80ac3) predicts anatomical landmarks. Lung contours are rasterized as masks. |
 
-Open the EXE directly on Windows. On macOS, extract the ZIP and open
-`ChestVision.app`. Choose a PNG or JPEG chest X-ray to compare YOLOv5 + SAM ViT-B
-with HybridGNet alongside the original. The packaged demo includes the model
-weights and runs locally on CPU.
+The pipelines are based on the studies by [Khalili et al.](https://doi.org/10.1109/ACCESS.2024.3454188) and [Gaggion et al.](https://doi.org/10.1109/TMI.2022.3224660). The detector was trained locally and SAM weights were kept frozen. HybridGNet uses the authors’ later demo checkpoint. The study below measures these ChestVision implementations. [Model sources and hashes](docs/sources.md) · [Architecture](docs/architecture.md)
 
-[Desktop source and setup](https://github.com/RaidynTeam/ChestVision/tree/desktop-executable) ·
-[All releases](https://github.com/RaidynTeam/ChestVision/releases)
+## Data and results
 
-Educational research prototype for Group 1, Topic 14, AING/CMPE/CMSE 425. For course experiments only. Do not use for medical diagnosis.
+The experiment uses the [NIH/NLM Montgomery County CXR Set](https://lhncbc.nlm.nih.gov/CHRB/CHRB-resources.html), which provides 138 de-identified frontal radiographs and paired manual lung masks. The local protocol reserved 88 images for detector training, 19 for validation, 19 for held-out testing, and 12 previously examined cases for a separate benchmark. Obtain the images and masks directly from NLM under the [dataset terms](https://data.lhncbc.nlm.nih.gov/public/Tuberculosis-Chest-X-ray-Datasets/Montgomery-County-CXR-Set/MontgomerySet/NLM-MontgomeryCXRSet-ReadMe.pdf). The source repository and current public build recipe exclude these files.
 
-The CLI supports independent HybridGNet and YOLOv5/SAM processes. With validated detector reports, the SAM process exports original Single Box, derived Single Box, and Dual Box results on the same image. The report and presentation scripts compare those outputs with HybridGNet and manual lung masks. See [experiments](docs/experiments.md), [architecture](docs/architecture.md), and [licenses](LICENSES.md).
+Mean scores for the combined left and right lung masks on the **19 held-out images**:
 
-**Start here for installation, launch commands and the classroom walkthrough. [LIVE_DEMO.md](LIVE_DEMO.md)**
+| Method | Mask | Dice ↑ | IoU ↑ | Hausdorff ↓ (px) |
+| --- | --- | ---: | ---: | ---: |
+| HybridGNet | Raw | 0.9474 | 0.9100 | 146.8 |
+| YOLOv5 + SAM, dual box | Postprocessed | 0.9369 | 0.8821 | 321.9 |
+| YOLOv5 + SAM, derived single box | Postprocessed | 0.8623 | 0.7641 | 659.9 |
+| YOLOv5 + SAM, original single box | Postprocessed | 0.8530 | 0.7513 | 699.2 |
 
-ChestVision Desktop is a PySide6 app that compares YOLOv5 + SAM ViT-B and HybridGNet on a PNG or JPEG chest X-ray. The comparison includes model masks and the original image, with PNG, TXT and ZIP export. Installed example images have paired manual references. See [desktop setup and packaging](docs/desktop.md).
+Dice and IoU measure overlap with the manual mask. Hausdorff is the symmetric maximum boundary distance at native image resolution. The dual-box method improved mean overlap over both single-box variants on this split. HybridGNet had the highest mean overlap and the lowest mean Hausdorff distance on the same images.
 
-The application draws on Khalili et al. (IEEE Access 2024) and Gaggion et al. (IEEE TMI 2023). The weights and training differ from the original papers. [Article 1](https://doi.org/10.1109/ACCESS.2024.3454188) · [Article 2](https://doi.org/10.1109/TMI.2022.3224660) · [Model provenance](docs/sources.md) · [Licensing and attribution](LICENSES.md).
+These are frozen experimental results from one site and a small cohort. Upstream training overlap could not be verified for every checkpoint, and external generalization was not evaluated in this benchmark. The app is for research and education. It is not intended for clinical diagnosis. [Full evaluation and protocol](docs/v3-results.md) · [SAM measurements](assets/frozen/sam-benchmark.json) · [HybridGNet measurements](assets/frozen/hybridgnet-benchmark.json)
 
-## Launch the desktop app
+## Cite
 
-After [first-time setup](LIVE_DEMO.md), run `python desktop_app.py` from the project environment. See the [presentation checklist](docs/presentation_checklist.md) for a classroom rehearsal.
+Use [`CITATION.cff`](CITATION.cff) to cite ChestVision as software. Record the release tag or commit used in an experiment. The [BibTeX bibliography](references.bib) includes the papers for the methods and data:
 
-## Full research dataset setup
+1. Khalili, E., Priego-Torres, B., León-Jiménez, A., and Sanchez-Morillo, D. *Automatic Lung Segmentation in Chest X-Ray Images Using SAM With Prompts From YOLO*. IEEE Access 12, 122805–122819 (2024). [DOI](https://doi.org/10.1109/ACCESS.2024.3454188)
+2. Gaggion, N., Mansilla, L., Mosquera, C., Milone, D. H., and Ferrante, E. *Improving Anatomical Plausibility in Medical Image Segmentation via Hybrid Graph Neural Networks: Applications to Chest X-Ray Analysis*. IEEE Transactions on Medical Imaging 42(2), 546–556 (2023). [DOI](https://doi.org/10.1109/TMI.2022.3224660)
+3. Kirillov, A., et al. *Segment Anything*. ICCV, 4015–4026 (2023). [Paper](https://openaccess.thecvf.com/content/ICCV2023/html/Kirillov_Segment_Anything_ICCV_2023_paper.html)
+4. Jaeger, S., et al. *Two public chest X-ray datasets for computer-aided screening of pulmonary diseases*. Quantitative Imaging in Medicine and Surgery 4(6), 475–477 (2014). [DOI](https://doi.org/10.3978/j.issn.2223-4292.2014.11.20)
 
-For the classroom app, follow [LIVE_DEMO.md](LIVE_DEMO.md). The commands here acquire the full research dataset and prepare the original training and evaluation partitions. Use PowerShell with Git, GitHub CLI, curl.exe and uv.
+Credit the U.S. National Library of Medicine, NIH, and the Montgomery County Department of Health and Human Services when using the Montgomery data. Its [dataset readme](https://data.lhncbc.nlm.nih.gov/public/Tuberculosis-Chest-X-ray-Datasets/Montgomery-County-CXR-Set/MontgomerySet/NLM-MontgomeryCXRSet-ReadMe.pdf) lists additional references for data use.
 
-```powershell
-$env:UV_CACHE_DIR = "$PWD/.cache/uv"
-$env:UV_PYTHON_INSTALL_DIR = "$PWD/.python"
-uv venv --managed-python --python 3.11.15 .venv
-uv pip install --python .venv/Scripts/python.exe torch==2.7.1 torchvision==0.22.1 --index-url https://download.pytorch.org/whl/cu126
-uv pip install --python .venv/Scripts/python.exe -r requirements.txt
-uv pip check --python .venv/Scripts/python.exe
-$py = ".venv/Scripts/python.exe"
-& $py scripts/setup_release.py
-& $py scripts/acquire_montgomery.py
-& $py scripts/prepare_lung_fields.py --seed 425
-```
+## License
 
-For a CPU-only inference installation, use the PyTorch `https://download.pytorch.org/whl/cpu` index. GPU training uses the CUDA environment; the CLI defaults to the available CUDA device and supports `--device cpu` for inference. Provide new output paths for repeat runs. Dataset preparation writes a new fixed partition directory. Use `--destination` when generating a separate dataset.
-
-## Reproduce training and validation
-
-```powershell
-$py = ".venv/Scripts/python.exe"
-& $py scripts/train_lung_fields.py --epochs 2 --batch 16 --output outputs/repro-feasibility
-& $py scripts/train_lung_fields.py --epochs 70 --patience 18 --batch 16 --output outputs/repro-yolov5m
-$trained = "outputs/repro-yolov5m"
-$ckpt = "$trained/weights/best.pt"
-$training = "$trained/summary.json"
-$val = "$trained/validation.json"
-$test = "$trained/test.json"
-& $py scripts/validate_lung_fields.py --partition val --checkpoint $ckpt --training-summary $training --output $val
-& $py scripts/validate_lung_fields.py --partition test --checkpoint $ckpt --training-summary $training --operating-point $val --output $test
-& $py scripts/validate_lung_fields.py --partition benchmark --checkpoint $ckpt --training-summary $training --operating-point $val --output "$trained/benchmark.json"
-```
-
-The `summary.json` hash authenticates locally generated weights against that specific run. The two detector reports lock the operating point for dual-prompt use. The original weights remain available for the independent single-prompt experiment. Use the same frozen reports for comparison figures.
-
-## Segmentation and comparison
-
-```powershell
-$py = ".venv/Scripts/python.exe"
-$val = "assets/frozen/detector-validation.json"
-$test = "assets/frozen/detector-test.json"
-& $py scripts/segment_lungs.py sam --partition test --validation-report $val --heldout-detector-report $test --output outputs/sam-local
-& $py scripts/segment_lungs.py hybrid --partition test --output outputs/hybrid-local
-& $py scripts/present_lung_results.py --sam outputs/sam-local --hybrid outputs/hybrid-local --output outputs/presentation-local
-& $py -m unittest discover -s tests -v
-```
-
-For the independent original Single Box experiment, omit both detector report arguments. For a single standard frontal PNG or JPEG, use `--input path/to/image.png` in place of the dataset partition. External images have no reference metrics unless processed as part of a paired dataset. Provide standard frontal orientation with the patient's right on the viewer's left. The CLI interprets rather than detects orientation. The original S00–S02 validation entry points remain available through `app.py`.
-
-## Remaining academic tasks
-
-- Prepare the presentation.
-- Rehearse the live demonstration.
-- Write the final academic report.
+ChestVision’s original source code is licensed under the [GNU General Public License, version 3](LICENSE). Third-party code, weights, images, and masks have their own terms. See [licenses and attribution](LICENSES.md) and [model provenance](docs/sources.md).

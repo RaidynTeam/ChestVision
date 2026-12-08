@@ -15,7 +15,7 @@ mkdir -p "$HOME/Applications"
 open "$HOME/Applications/ChestVision.app"
 ```
 
-The build uses the current Mac architecture and bundles the exact model weights, pinned upstream source and Montgomery demo files. See [LICENSES.md](../LICENSES.md) for attribution and dataset terms. It is an educational research demo. Reference-dependent metrics are available for the bundled examples and byte-identical copies.
+The build uses the current Mac architecture and bundles the pinned model weights and upstream source. See [LICENSES.md](../LICENSES.md) for attribution and dataset terms. It is an educational research demo. Public packages omit Montgomery images and masks. Source builds can use local reference masks when an input matches an installed example.
 
 ## Windows packaging
 
@@ -32,6 +32,6 @@ succeed, it publishes `ChestVision.exe` and `ChestVision-macOS-arm64.zip` in one
 [GitHub Release](https://github.com/RaidynTeam/ChestVision/releases/latest). The
 Mac ZIP contains `ChestVision.app`. The files are also available as run artifacts.
 
-The jobs package the verified model weights and Montgomery examples. Artifact
-access follows repository visibility. See [LICENSES.md](../LICENSES.md) for
+The jobs package the verified model weights. Obtain Montgomery images and masks
+directly from NLM for local research use. See [LICENSES.md](../LICENSES.md) for
 redistribution terms.

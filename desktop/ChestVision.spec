@@ -8,13 +8,12 @@ from PyInstaller.utils.hooks import collect_data_files, copy_metadata
 
 root = Path(SPECPATH).parent.resolve()
 sys.path.insert(0, str(root))
-from core.demo_assets import EXAMPLES, RAW, readiness, reference_paths
+from core.demo_assets import DUAL, readiness
 from scripts.setup_models import YOLO_REF
-from scripts.setup_sam import REVISION
+from scripts.setup_sam import CHECKPOINT, REVISION
 
 status = readiness()
 missing = [f"{name}: {result}" for name, result in status["models"].items() if result != "Verified"]
-missing += [f"{name}: example or reference missing" for name, present in status["examples"].items() if not present]
 if missing:
     raise SystemExit("\n".join(missing))
 
@@ -22,17 +21,16 @@ data = []
 def include(path):
     data.append((str(path), path.parent.relative_to(root).as_posix()))
 
-for relative in ("desktop/style.qss", "desktop/chestvision-icon.png", "LICENSES.md", "docs/sources.md"):
+for relative in ("desktop/style.qss", "desktop/chestvision-icon.png", "LICENSE", "LICENSES.md",
+                 "CITATION.cff", "references.bib", "docs/sources.md"):
     include(root / relative)
 for path in sorted((root / "assets/frozen").iterdir()):
     if path.is_file():
         include(path)
-for name in EXAMPLES:
-    for path in [RAW / "images" / f"{name}.png", *reference_paths(name)]:
-        include(path)
-for path in sorted((root / "models").rglob("*")):
-    if path.is_file() and path.suffix in (".pt", ".pth"):
-        include(path)
+# Public bundles omit the Montgomery radiographs and paired masks.
+for checkpoint in (DUAL, CHECKPOINT, root / "models/hybridgnet/weights.pt",
+                   root / "models/yolo/lung_detection.pt"):
+    include(checkpoint)
 
 manifest = {}
 for name, revision in (("yolov5", YOLO_REF), ("segment-anything", REVISION), ("hybridgnet", None)):
