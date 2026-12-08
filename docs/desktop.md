@@ -26,11 +26,12 @@ repository root. The spec creates the single file `dist/ChestVision.exe`.
 ## Manual GitHub Actions build
 
 In GitHub, open **Actions → Build ChestVision Desktop → Run workflow** and leave
-the workflow branch set to `main`. The workflow checks out the latest
-`desktop-executable` source and builds Windows x64 and macOS Apple Silicon
-independently. Download `ChestVision.exe` and `ChestVision-macOS-arm64.zip` from
-the run’s artifacts. The Mac ZIP contains `ChestVision.app`.
+the workflow branch set to `main`. The workflow pins both builds to the same
+`desktop-executable` commit. Once Windows x64 and macOS Apple Silicon both
+succeed, it publishes `ChestVision.exe` and `ChestVision-macOS-arm64.zip` in one
+[GitHub Release](https://github.com/RaidynTeam/ChestVision/releases/latest). The
+Mac ZIP contains `ChestVision.app`. The files are also available as run artifacts.
 
 The jobs package the verified model weights and Montgomery examples. Artifact
 access follows repository visibility. See [LICENSES.md](../LICENSES.md) for
-redistribution terms. The workflow does not publish a GitHub Release.
+redistribution terms.
