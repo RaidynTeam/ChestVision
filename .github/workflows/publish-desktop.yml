@@ -1,0 +1,84 @@
+name: Publish existing ChestVision desktop packages
+
+on:
+  workflow_call:
+    inputs:
+      build_run_id:
+        required: true
+        type: string
+      source_sha:
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      build_run_id:
+        description: ID of a successful desktop build run launched from desktop-executable
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: desktop-release-${{ inputs.build_run_id }}
+
+jobs:
+  publish:
+    name: Publish desktop release
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Resolve release source
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_RUN_ID: ${{ inputs.build_run_id }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          [[ "$BUILD_RUN_ID" =~ ^[0-9]+$ ]]
+          if [ -z "$SOURCE_SHA" ]; then
+            run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN_ID")
+            SOURCE_SHA=$(jq -er '
+              select(.path == ".github/workflows/build-desktop.yml"
+                     and .event == "workflow_dispatch"
+                     and .conclusion == "success"
+                     and .head_branch == "desktop-executable")
+              | .head_sha
+            ' <<< "$run")
+          fi
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          echo "sha=$SOURCE_SHA" >> "$GITHUB_OUTPUT"
+
+      - name: Download both build outputs
+        uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.build_run_id }}
+          pattern: ChestVision*
+          path: release
+          merge-multiple: true
+          skip-decompress: true
+
+      - name: Publish Windows and Mac together
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_RUN_ID: ${{ inputs.build_run_id }}
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
+        run: |
+          test -s release/ChestVision.exe
+          test -s release/ChestVision-macOS-arm64.zip
+          tag="desktop-build-$BUILD_RUN_ID"
+          if draft=$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft); then
+            if [ "$draft" = false ]; then
+              echo "Release $tag is already published."
+              exit 0
+            fi
+          else
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$SOURCE_SHA" --draft \
+              --title "ChestVision Desktop · Windows and macOS" \
+              --notes "Windows x64: open ChestVision.exe. macOS Apple Silicon: extract the ZIP and open ChestVision.app. Built from $SOURCE_SHA ([build run](https://github.com/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN_ID))."
+          fi
+          gh release upload "$tag" --repo "$GITHUB_REPOSITORY" --clobber \
+            release/ChestVision.exe release/ChestVision-macOS-arm64.zip
+          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --latest

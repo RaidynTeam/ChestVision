@@ -1,5 +1,20 @@
 # ChestVision-425
 
+## Download ChestVision Desktop
+
+| Platform | Download |
+| --- | --- |
+| Windows x64 | [ChestVision.exe](https://github.com/RaidynTeam/ChestVision/releases/latest/download/ChestVision.exe) |
+| macOS Apple Silicon | [ChestVision.app ZIP](https://github.com/RaidynTeam/ChestVision/releases/latest/download/ChestVision-macOS-arm64.zip) |
+
+Open the EXE directly on Windows. On macOS, extract the ZIP and open
+`ChestVision.app`. Choose a PNG or JPEG chest X-ray to compare YOLOv5 + SAM ViT-B
+with HybridGNet alongside the original. The packaged demo includes the model
+weights and runs locally on CPU.
+
+[Desktop source and setup](https://github.com/RaidynTeam/ChestVision/tree/desktop-executable) ·
+[All releases](https://github.com/RaidynTeam/ChestVision/releases)
+
 Educational research prototype for Group 1, Topic 14, AING/CMPE/CMSE 425. For course experiments only. Do not use for medical diagnosis.
 
 The CLI supports independent HybridGNet and YOLOv5/SAM processes. With validated detector reports, the SAM process exports original Single Box, derived Single Box, and Dual Box results on the same image. The report and presentation scripts compare those outputs with HybridGNet and manual lung masks. See [experiments](docs/experiments.md), [architecture](docs/architecture.md), and [licenses](LICENSES.md).
