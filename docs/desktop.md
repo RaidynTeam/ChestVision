@@ -16,3 +16,10 @@ open "$HOME/Applications/ChestVision.app"
 ```
 
 The build uses the current Mac architecture and bundles the exact model weights, pinned upstream source and Montgomery demo files. See [LICENSES.md](../LICENSES.md) for attribution and dataset terms. It is an educational research demo. Reference-dependent metrics are available for the bundled examples and byte-identical copies.
+
+## Windows packaging
+
+Use Windows and the [desktop setup](../LIVE_DEMO.md). Install `requirements-packaging.txt`
+and run `python -m PyInstaller --noconfirm desktop/ChestVision.spec` from the
+repository root. The current spec produces `dist/ChestVision/ChestVision.exe`
+with its supporting files in the same folder.

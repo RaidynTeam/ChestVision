@@ -52,7 +52,7 @@ manifest_path = Path(workpath) / "desktop-source-manifest.json"
 manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
 data.append((str(manifest_path), "."))
 
-for package in ("gradio", "torch", "torchvision", "opencv-python", "numpy", "scipy", "torch-geometric", "PySide6-Fluent-Widgets"):
+for package in ("torch", "torchvision", "opencv-python", "numpy", "scipy", "torch-geometric", "PySide6-Fluent-Widgets"):
     data.extend(copy_metadata(package))
 data.extend(collect_data_files("torch_geometric", includes=["**/*.jinja"]))
 

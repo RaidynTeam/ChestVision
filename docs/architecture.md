@@ -26,7 +26,7 @@ Article 1 used purpose-trained SAM and its own datasets and detector training. T
 
 ## V4 local dashboard
 
-The Gradio process binds to loopback and sends only project-controlled inputs and flags to the per-engine worker. HybridGNet and YOLO/SAM remain in separate processes, and Compare All executes them sequentially. The SAM worker executes only requested detector branches and reuses an embedding per image across compatible prompts. Robustness sends two immutable input paths to each worker so it can reuse the loaded models. Each job persists under `outputs/gui_runs/cv-*`, with the original and occluded arms separated.
+The PySide6 application sends local image inputs and model settings to the per-engine worker. HybridGNet and YOLO/SAM remain in separate processes, and Compare All executes them sequentially. The SAM worker executes only requested detector branches and reuses an embedding per image across compatible prompts. Robustness sends two immutable input paths to each worker so it can reuse the loaded models. Desktop reviews are saved under the user’s ChestVision application data folder. Research workflows can keep original and occluded arms separately.
 
 ## V6 presentation interface
 

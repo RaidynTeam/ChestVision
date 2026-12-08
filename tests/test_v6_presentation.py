@@ -9,14 +9,14 @@ from zipfile import ZipFile
 import numpy as np
 
 from core import demo_runner
-from core.demo_assets import COMPARE, DUAL_MODE, HYBRID, SINGLE, Input
+from core.demo_assets import DUAL_MODE, SINGLE, Input
 from core.detection_settings import ADAPTIVE, DetectionSettings
 from core.figure5 import read_native, write_png
 from core.lung_boxes import export_boxes
 from core.presentation_export import export_hybrid_views
 from core.contracts import Detection
 from scripts.segment_lungs import write_json
-from ui.controller import png_download, sections, verified_reference, view
+from desktop.inference import verified_input
 
 
 class PresentationTests(unittest.TestCase):
@@ -28,22 +28,18 @@ class PresentationTests(unittest.TestCase):
         self.source = self.root / "example.png"
         write_png(self.source, self.image)
 
-    def test_sections_follow_executed_model(self):
-        self.assertEqual(sections(HYBRID), ("masks","landmarks","evaluation"))
-        self.assertEqual(sections(SINGLE), sections(DUAL_MODE))
-        self.assertNotIn("landmarks", sections(DUAL_MODE))
-        self.assertIn("landmarks", sections(COMPARE))
-
     def test_reference_requires_identical_image_bytes(self):
         raw = self.root / "reference"
         candidate = "MCUCXR_0019_0"
         for group in ("images", "viewer_left", "viewer_right"):
             (raw / group).mkdir(parents=True)
             write_png(raw / group / f"{candidate}.png", self.image)
-        with patch("core.demo_assets.RAW", raw):
-            self.assertEqual(verified_reference(Input(self.source, "renamed.png")).example, candidate)
+        with patch("core.demo_assets.RAW", raw), patch("desktop.inference.RAW", raw):
+            self.assertEqual(verified_input(self.source).example, candidate)
             write_png(self.source, self.image + 1)
-            self.assertIsNone(verified_reference(Input(self.source, f"{candidate}.png")).example)
+            changed = raw.parent / f"{candidate}.png"
+            self.source.rename(changed)
+            self.assertIsNone(verified_input(changed).example)
 
     def test_native_dual_export_and_recovery_metadata(self):
         recovery = {"confidence": .68, "threshold": .5, "source": "adaptive_yolo_candidate",
@@ -65,18 +61,12 @@ class PresentationTests(unittest.TestCase):
             return {"results": {"original": {"variants": {
                 "dual_box": {"metrics": {}, "detection_status": "complete"}}, "timings": {}}}}
 
-        with patch.object(demo_runner, "RUNS", self.root), patch("ui.controller.RUNS", self.root):
+        with patch.object(demo_runner, "RUNS", self.root):
             run = demo_runner.run(Input(self.source, "example.png"), DUAL_MODE, False, "cpu", executor=worker,
                                   detection=DetectionSettings(profile=ADAPTIVE), presentation=True)
-            state = view(run)
-            self.assertEqual(state["png"], "original/dual_box/sam_overlay.png")
-            self.assertIn("recovered using adaptive detection", state["status"])
-            self.assertIn("no paired manual reference", state["evaluation_note"])
-            self.assertEqual(read_native(Path(png_download(run.name,state["png"]))).shape,self.image.shape)
-            self.assertIsNone(png_download(None,state["png"]))
-            self.assertIsNone(png_download(run.name,"evaluation.json"))
+            self.assertEqual(read_native(run / "original/dual_box/sam_overlay.png").shape, self.image.shape)
             self.assertEqual((run / "original/input.png").read_bytes(), self.source.read_bytes())
-            with ZipFile(state["zip"]) as archive:
+            with ZipFile(run / f"{run.name}-experiment.zip") as archive:
                 self.assertIsNone(archive.testzip())
                 text = archive.read(f"{run.name}-summary.txt").decode()
                 self.assertIn("Recovery thresholds: 0.50, 0.30, 0.15", text)

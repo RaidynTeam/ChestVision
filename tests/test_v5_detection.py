@@ -8,12 +8,9 @@ import torch
 
 from core.contracts import Detection, ROOT, SIDES
 from core.detection_settings import ADAPTIVE, DetectionSettings, parse_manual, recover_lungs
-from core.figure5 import write_png, read_native
 from core.lung_boxes import export_boxes
 from core.lung_detector import LungFieldDetector
 from scripts.segment_lungs import write_sam_variant
-from ui.controller import default_heart, partial_messages
-from ui.results import paint, visible_organs
 
 
 def detection(side, score, box):
@@ -60,15 +57,6 @@ class DetectionV5Tests(unittest.TestCase):
         with self.assertRaises(ValueError):
             DetectionSettings(.60,.60,256,ADAPTIVE)
 
-    def test_partial_warning_names_side_and_unavailable_artifact(self):
-        result = {"mask_details": {"right_lung": {"status":"ok"},
-                                   "left_lung": {"status":"missing_prompt"}}}
-        boxes, crops, masks, evaluation = partial_messages(result)
-        self.assertIn("Combined bounding box unavailable", boxes)
-        self.assertIn("Left lung ROI unavailable", crops)
-        self.assertIn("SAM left lung prompt missing", masks)
-        self.assertIn("Left lung not detected", evaluation)
-
     def test_manual_prompt_is_separate_and_has_no_yolo_confidence(self):
         manual = parse_manual(SIDES[1], "60,20,90,65", 100, 100)
         self.assertEqual(manual["source"], "operator_supplied")
@@ -88,24 +76,6 @@ class DetectionV5Tests(unittest.TestCase):
             self.assertEqual(result["detection_status"], "manual_prompt_only")
             self.assertEqual(result["metrics"], {})
             self.assertTrue((output / "manual_overlay.png").exists())
-
-    def test_lung_only_comparison_and_heart_toggle_paint_pixels(self):
-        self.assertFalse(default_heart("Compare All"))
-        self.assertTrue(default_heart("HybridGNet"))
-        with tempfile.TemporaryDirectory(dir=ROOT / "tests") as directory:
-            root = Path(directory)
-            image = root/"image.png"
-            write_png(image,np.zeros((24,24),dtype=np.uint8))
-            heart = root/"heart.png"
-            m=np.zeros((24,24),dtype=np.uint8)
-            m[6:16,6:16]=255
-            write_png(heart,m)
-            self.assertEqual(visible_organs({"heart":heart},heart=False),{})
-            hidden=paint(image,{"heart":heart},root/"hidden.png",heart=False)
-            shown=paint(image,{"heart":heart},root/"shown.png",heart=True)
-            self.assertEqual(int(read_native(Path(hidden)).sum()),0)
-            self.assertGreater(int(read_native(Path(shown)).sum()),0)
-            np.testing.assert_array_equal(read_native(heart),m)
 
     def test_recovered_box_provenance_in_export_excludes_derived_confidence(self):
         w,h=100,100

@@ -229,7 +229,7 @@ def main():
         "torch_threads": torch.get_num_threads(),
         "dependencies": {name: version(name) for name in
                          ("torch", "torchvision", "opencv-python", "numpy", "scipy", "torch-geometric",
-                          "pillow", "gradio", "matplotlib")},
+                          "pillow", "matplotlib")},
     }
     summary = summarize(args.model, rows)
     report = {"model": args.model, "model_metadata": getattr(engine, "metadata", {}),

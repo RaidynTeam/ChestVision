@@ -47,5 +47,4 @@ def activate_upstream(name: str) -> Path:
     sys.path.insert(0, str(source))
     os.environ.setdefault("YOLOV5_CONFIG_DIR", str(ROOT / ".cache" / "yolov5"))
     os.environ.setdefault("MPLCONFIGDIR", str(ROOT / ".cache" / "matplotlib"))
-    os.environ.setdefault("GRADIO_ANALYTICS_ENABLED", "False")
     return source

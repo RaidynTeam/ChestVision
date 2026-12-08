@@ -6,21 +6,13 @@ The CLI supports independent HybridGNet and YOLOv5/SAM processes. With validated
 
 **Start here for installation, launch commands and the classroom walkthrough. [LIVE_DEMO.md](LIVE_DEMO.md)**
 
-ChestVision combines HybridGNet lung and heart segmentation with YOLOv5m single- and dual-box prompts for Meta SAM ViT-B. The light-themed Gradio app uses one workflow: upload a PNG or JPEG, select a model, run segmentation, view the result, and export PNG, TXT or ZIP. Result tabs show Figure 5 preprocessing, native ROI crops, masks and landmarks where applicable. Dual Box and Compare All use adaptive recovery only for missing classes. The research implementation retains manual SAM prompts, occlusion and the derived single-box experiment. See the [architecture](docs/architecture.md), [frozen V3 results](docs/v3-results.md), and [V5 experiments](docs/v5-detection.md).
-
-The Windows setup guide installs pinned Python 3.11 dependencies, acquires the upstream models, verifies the private release's custom detector and downloads paired example images from NIH. Both CPU and compatible NVIDIA CUDA systems can run the demo offline after setup. The benchmark covers 19 held-out images from one site. Uploads that exactly match an installed NIH example use its paired manual masks. Other uploads show N/A for reference-dependent metrics.
+ChestVision Desktop is a PySide6 app that compares YOLOv5 + SAM ViT-B and HybridGNet on a PNG or JPEG chest X-ray. The comparison includes model masks and the original image, with PNG, TXT and ZIP export. Installed example images have paired manual references. See [desktop setup and packaging](docs/desktop.md).
 
 The application draws on Khalili et al. (IEEE Access 2024) and Gaggion et al. (IEEE TMI 2023). The weights and training differ from the original papers. [Article 1](https://doi.org/10.1109/ACCESS.2024.3454188) · [Article 2](https://doi.org/10.1109/TMI.2022.3224660) · [Model provenance](docs/sources.md) · [Licensing and attribution](LICENSES.md).
 
-## Launch the dashboard
+## Launch the desktop app
 
-```powershell
-.venv/Scripts/python.exe gui.py
-```
-
-Open [the local application](http://127.0.0.1:7860). On Windows, `launch_demo.bat` opens the browser and enables the external-network guard. Run `launch_demo.bat preflight` for asset checks or add `--device cpu` to launch on CPU. The dashboard runs HybridGNet, original YOLO/SAM Single Box, Dual Box, and Compare All. The original CLI commands below remain available.
-
-[User guide](docs/user_guide.md) · [Classroom demo script](docs/demo_script.md) · [Presentation checklist](docs/presentation_checklist.md) · [Release and tests](docs/release.md) · [V5 detection and validation](docs/v5-detection.md)
+After [first-time setup](LIVE_DEMO.md), run `python desktop_app.py` from the project environment. See the [presentation checklist](docs/presentation_checklist.md) for a classroom rehearsal.
 
 ## Full research dataset setup
 

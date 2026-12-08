@@ -63,7 +63,6 @@ class InferenceJob(QThread):
         self.progress(engine)
         command = [sys.executable, "--inference-worker"] if getattr(sys, "frozen", False) else None
         environment = dict(os.environ, CHESTVISION_OFFLINE="1", YOLOv5_AUTOINSTALL="false")
-        environment.setdefault("GRADIO_ANALYTICS_ENABLED", "False")
         (root / "_preview").mkdir(exist_ok=True)
         environment["MPLCONFIGDIR"] = str(root / "_preview" / "matplotlib")
         environment["YOLOV5_CONFIG_DIR"] = str(root / "_preview" / "yolov5")
