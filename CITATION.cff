@@ -3,7 +3,18 @@ message: "If you use ChestVision, please cite this software and the relevant met
 title: ChestVision
 type: software
 authors:
-  - name: RaidynTeam
+  - given-names: Ekrem
+    family-names: Cantürk
+    website: https://github.com/code-eko
+  - given-names: Kerem
+    family-names: Boylu
+    website: https://github.com/KEREMBOYLU
+  - given-names: Furkan
+    family-names: Nişancı
+    website: https://github.com/furkanisanci
+  - given-names: Selver
+    family-names: Kıskaç
+    website: https://github.com/slvrkskc
 repository-code: https://github.com/RaidynTeam/ChestVision
 url: https://github.com/RaidynTeam/ChestVision
 license: GPL-3.0-only

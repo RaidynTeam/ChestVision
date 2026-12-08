@@ -1,5 +1,7 @@
 # ChestVision
 
+**Developed by** [Ekrem Cantürk](https://github.com/code-eko), [Kerem Boylu](https://github.com/KEREMBOYLU), [Furkan Nişancı](https://github.com/furkanisanci), and [Selver Kıskaç](https://github.com/slvrkskc).
+
 ChestVision is a research prototype for comparing lung segmentation methods on frontal chest radiographs. It runs locally and shows the original image beside predictions from YOLOv5 + SAM and HybridGNet. The comparison exposes the detector boxes, anatomical landmarks, and binary masks so that differences can be inspected visually.
 
 ## Get started
