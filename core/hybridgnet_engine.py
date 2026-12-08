@@ -1,3 +1,4 @@
+import ast
 import importlib.util
 from pathlib import Path
 
@@ -23,7 +24,15 @@ class HybridGNetEngine:
         source = activate_upstream("hybridgnet")
         spec = importlib.util.spec_from_file_location("hybridgnet_official_demo", source / "app.py")
         demo = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(demo)
+        # Only the upstream web entry point uses Gradio. Reuse its inference
+        # helpers without importing the web interface in either worker.
+        tree = ast.parse((source / "app.py").read_text(encoding="utf-8"), filename=spec.origin)
+        tree.body = [
+            statement for statement in tree.body
+            if not (isinstance(statement, ast.Import)
+                    and len(statement.names) == 1 and statement.names[0].name == "gradio")
+        ]
+        exec(compile(tree, spec.origin, "exec"), demo.__dict__)
 
         # The demo's loadModel uses a working-directory-relative weight path.
         # Keep its architecture and graph construction with an explicit project path.

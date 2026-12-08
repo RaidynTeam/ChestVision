@@ -1,0 +1,18 @@
+# ChestVision desktop on macOS
+
+Open `ChestVision.app`, choose a PNG or JPEG chest X-ray, and wait for both models to finish. The left panel shows YOLOv5 + SAM ViT-B, the center shows the input, and the right panel shows HybridGNet. Use the controls beneath each model to inspect its masks, boxes or landmarks.
+
+Choose **Export…** to compose a PNG from the panels you select. The panel list supports drag reordering and Move up / Move down. Results ZIP and Summary TXT export the existing experiment artifacts. The app uses the CPU and runs the inference workers locally.
+
+## Build locally
+
+With the Python 3.11 environment and the verified assets from [LIVE_DEMO.md](../LIVE_DEMO.md) installed, run these commands on the Mac that will produce the bundle.
+
+```sh
+.venv/bin/python -m pip install -r requirements-packaging.txt
+mkdir -p "$HOME/Applications"
+.venv/bin/python -m PyInstaller --noconfirm --distpath "$HOME/Applications" desktop/ChestVision.spec
+open "$HOME/Applications/ChestVision.app"
+```
+
+The build uses the current Mac architecture and bundles the exact model weights, pinned upstream source and Montgomery demo files. See [LICENSES.md](../LICENSES.md) for attribution and dataset terms. It is an educational research demo. Reference-dependent metrics are available for the bundled examples and byte-identical copies.

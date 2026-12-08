@@ -5,7 +5,7 @@ from pathlib import Path
 import subprocess
 
 from core.contracts import ROOT, HYBRID_HASH, YOLO_HASH
-from core.runtime import verify_checkpoint
+from core.runtime import verify_checkpoint, verify_source_revision
 from scripts.setup_models import HYBRID_REF, YOLO_REF
 from scripts.setup_sam import CHECKPOINT, SAM_SHA256, verify_source
 
@@ -89,11 +89,7 @@ def deploy_config():
 
 
 def _validate_yolo_source():
-    revision = subprocess.check_output(
-        ["git", "-C", str(ROOT / "third_party/yolov5"), "rev-parse", "HEAD"], text=True
-    ).strip()
-    if revision != YOLO_REF:
-        raise ValueError(f"Expected YOLOv5 revision {YOLO_REF}, found {revision}.")
+    verify_source_revision(ROOT / "third_party/yolov5", YOLO_REF)
 
 
 def _hybrid_source():

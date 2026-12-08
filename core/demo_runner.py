@@ -25,31 +25,55 @@ METHODS = {"hybridgnet": "HybridGNet", "single_box": "Original Single Box",
 COLORS = ((82, 205, 83), (255, 157, 36), (110, 93, 229))
 
 
-def execute(root, engine, request):
+class InferenceCancelled(Exception):
+    """The caller cancelled the current inference."""
+
+
+def stop_worker(worker, log):
+    if worker.poll() is not None:
+        return
+    try:
+        if os.name == "nt":
+            # The Windows venv launcher can own the actual interpreter as a child.
+            subprocess.run(
+                ["taskkill", "/PID", str(worker.pid), "/T", "/F"],
+                stdout=log, stderr=subprocess.STDOUT, creationflags=subprocess.CREATE_NO_WINDOW,
+                timeout=15, check=False,
+            )
+    finally:
+        if worker.poll() is None:
+            worker.kill()
+        worker.wait()
+
+
+def execute(root, engine, request, *, command=None, cancel=None, env=None):
     path = root / f"worker-{engine}.json"
     report = path.with_suffix(".report.json")
     log = root / f"worker-{engine}.log"
     write_json(path, request)
+    args = command or [sys.executable, str(ROOT / "scripts/demo_worker.py")]
     flags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
     with log.open("w", encoding="utf-8") as handle:
         try:
             with subprocess.Popen(
-                [sys.executable, str(ROOT / "scripts/demo_worker.py"), str(path)], cwd=ROOT,
+                [*args, str(path)], cwd=ROOT, env=env,
                 stdout=handle, stderr=subprocess.STDOUT, creationflags=flags,
             ) as worker:
                 try:
-                    code = worker.wait(timeout=360)
+                    if cancel is None:
+                        code = worker.wait(timeout=360)
+                    else:
+                        deadline = time.monotonic() + 360
+                        while (code := worker.poll()) is None:
+                            if cancel.wait(.15):
+                                raise InferenceCancelled()
+                            if time.monotonic() >= deadline:
+                                raise subprocess.TimeoutExpired(args, 360)
+                except InferenceCancelled:
+                    stop_worker(worker, handle)
+                    raise
                 except subprocess.TimeoutExpired:
-                    try:
-                        if os.name == "nt":
-                            # The Windows venv launcher can own the actual interpreter as a child.
-                            subprocess.run(["taskkill", "/PID", str(worker.pid), "/T", "/F"],
-                                           stdout=handle, stderr=subprocess.STDOUT,
-                                           creationflags=flags, timeout=15, check=False)
-                    finally:
-                        if worker.poll() is None:
-                            worker.kill()
-                        worker.wait()
+                    stop_worker(worker, handle)
                     return {"error": f"{engine} worker timed out after 6 minutes."}
         except (OSError, subprocess.SubprocessError) as error:
             return {"error": f"{engine} worker could not be executed: {error}"}
@@ -152,7 +176,7 @@ def outcome(root, arms, workers, device):
 
 
 def run(source, mode, derived, device, advanced=DEFAULTS, rectangle=None, executor=execute,
-        *, detection=None, manual_side=None, manual_xyxy=None, presentation=False):
+        *, detection=None, manual_side=None, manual_xyxy=None, presentation=False, runs_dir=None, stage=None):
     start = time.perf_counter()
     routing = route(mode, derived)
     if device not in {"cpu", "cuda"}:
@@ -170,7 +194,7 @@ def run(source, mode, derived, device, advanced=DEFAULTS, rectangle=None, execut
     manual = parse_manual(manual_side, manual_xyxy, shape[1], shape[0]) if uses_dual else None
     detection = (detection or DetectionSettings()).record() if uses_dual else None
     paired = source.example if source.paired else None
-    root = RUNS / ("cv-" + uuid4().hex)
+    root = (RUNS if runs_dir is None else runs_dir) / ("cv-" + uuid4().hex)
     baseline = root / "original"
     baseline.mkdir(parents=True)
     source_copy = baseline / f"input{source.path.suffix.lower()}"
@@ -200,6 +224,8 @@ def run(source, mode, derived, device, advanced=DEFAULTS, rectangle=None, execut
     if presentation and detection and detection["profile"] == ADAPTIVE:
         config["adaptive_recovery_thresholds"] = RECOVERY_THRESHOLDS
     write_json(root / "configuration.json", config)
+    if stage is not None:
+        stage("prepared")
     workers = {}
     for engine, single, dual, derived in routing:
         request = {"engine": engine, "single": single, "dual": dual, "derived": derived,
@@ -211,6 +237,8 @@ def run(source, mode, derived, device, advanced=DEFAULTS, rectangle=None, execut
     report = {**config, "results": results, "errors": errors, "robustness": robustness,
               "provenance": {key: value.get("provenance") for key, value in workers.items()},
               "job_ms_before_zip": (time.perf_counter()-start)*1000}
+    if stage is not None:
+        stage("finishing")
     if presentation:
         from core.presentation_export import prepare_presentation
         prepare_presentation(root, report)

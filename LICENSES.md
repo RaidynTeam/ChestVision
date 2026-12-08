@@ -1,5 +1,7 @@
 # Upstream licensing and provenance
 
+- **QFluentWidgets.** The desktop export controls use PySide6-Fluent-Widgets under the upstream GPL-3.0 option. [Upstream package and source](https://pypi.org/project/PySide6-Fluent-Widgets/).
+
 - **HybridGNet demo.** The author's Hugging Face Space declares GPL-3.0. Its source and weights are obtained locally from the pinned revision in [sources](docs/sources.md). The journal repository also declares GPL-3.0.
 - **YOLOv5 v7.0.** The pinned tag includes GNU GPL version 3. JiseokSeo's project declares GPL-3.0 and publishes a separate release asset. Use the original release and review its weight and training-data terms before redistribution. The author attributes the training data to NIH and the RSNA Pneumonia Detection Challenge.
 - **Montgomery radiographs and masks.** NIH/NLM publishes the de-identified paired examples for research. Credit the U.S. National Library of Medicine and Montgomery County Department of Health and Human Services and cite Jaeger et al., *Two public chest X-ray datasets for computer-aided screening of pulmonary diseases*. [NIH source and dataset terms](https://lhncbc.nlm.nih.gov/CHRB/CHRB-resources.html).

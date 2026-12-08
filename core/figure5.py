@@ -18,7 +18,13 @@ class Preprocessing:
 def read_native(path):
     if path.suffix.lower() not in {".png", ".jpg", ".jpeg"}:
         raise ValueError(f"Expected PNG or JPEG: {path}")
-    image = cv2.imdecode(np.fromfile(path, dtype=np.uint8), cv2.IMREAD_UNCHANGED)
+    data = np.fromfile(path, dtype=np.uint8)
+    if not data.size:
+        raise ValueError(f"Image file is empty: {path}")
+    try:
+        image = cv2.imdecode(data, cv2.IMREAD_UNCHANGED)
+    except cv2.error as error:
+        raise ValueError(f"Could not decode image: {path}") from error
     if image is None or image.dtype not in (np.uint8, np.uint16):
         raise ValueError(f"Unsupported image: {path}")
     return image

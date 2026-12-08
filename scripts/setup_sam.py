@@ -6,7 +6,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from core.contracts import ROOT
-from core.runtime import verify_checkpoint
+from core.runtime import verify_checkpoint, verify_source_revision
 
 REVISION = "6fdee8f2727f4506cfbbe553e23b895e27956588"
 CHECKPOINT = ROOT / "models/sam/sam_vit_b_01ec64.pth"
@@ -18,9 +18,7 @@ MIRROR = ("https://huggingface.co/ybelkada/segment-anything/resolve/"
 
 
 def verify_source():
-    result = subprocess.check_output(["git", "-C", str(SAM_SOURCE), "rev-parse", "HEAD"], text=True).strip()
-    if result != REVISION:
-        raise ValueError(f"SAM source revision {result} differs from {REVISION}")
+    verify_source_revision(SAM_SOURCE, REVISION)
 
 
 def setup():
