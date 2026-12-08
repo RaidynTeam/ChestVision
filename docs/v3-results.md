@@ -1,4 +1,4 @@
-# ChestVision-425 V3 results
+# ChestVision V3 results
 
 ## Dataset and provenance
 

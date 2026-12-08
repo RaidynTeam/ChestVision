@@ -1,15 +1,15 @@
-# ChestVision-425 Live Demo
+# ChestVision web demo
 
 ChestVision compares lung segmentation on frontal chest X-rays for Group 1, Topic 14 of the CMPE 425 Computer Vision term project. HybridGNet also predicts the heart and anatomical landmarks.
 
 ## First-time setup
 
-Use Windows PowerShell with Git, GitHub CLI, uv and Windows curl installed. Sign in to GitHub with an account that can read the private RaidynTeam repository. First-time setup needs internet access.
+Use Windows PowerShell with Git, GitHub CLI, uv and Windows curl installed. Sign in to GitHub with an account that can read the RaidynTeam release. First-time setup needs internet access.
 
 ```powershell
 gh auth status
-gh repo clone RaidynTeam/ChestVision-425
-Set-Location ChestVision-425
+gh repo clone RaidynTeam/ChestVision
+Set-Location ChestVision
 git switch main
 $env:UV_CACHE_DIR = "$PWD/.cache/uv"
 $env:UV_PYTHON_INSTALL_DIR = "$PWD/.python"
@@ -23,7 +23,7 @@ uv pip check --python $py
 .\launch_demo.bat preflight
 ```
 
-Setup downloads and verifies the four checkpoints, pinned upstream implementations, and four Montgomery examples with paired manual lung masks. The fine-tuned detector comes from the authenticated private GitHub Release. Example files come directly from NIH/NLM for research use. [Release assets](https://github.com/RaidynTeam/ChestVision-425/releases/tag/v1.0.0) · [Data terms and attribution](LICENSES.md).
+Setup downloads and verifies the four checkpoints, pinned upstream implementations, and four Montgomery examples with paired manual lung masks. The fine-tuned detector comes from the GitHub Release. Example files come directly from NIH/NLM for research use. [Release assets](https://github.com/RaidynTeam/ChestVision/releases/tag/v1.0.0) · [Data terms and attribution](LICENSES.md).
 
 ## Launch
 
@@ -57,7 +57,7 @@ For a second case, upload `assets/montgomery/images/MCUCXR_0251_1.png`. The two 
 
 | Issue | What to do |
 | --- | --- |
-| Missing checkpoint | Check private release access with `gh auth status`, then rerun `& $py scripts/setup_release.py`. For an authorized local copy, pass `--checkpoint-file "path/to/yolov5_lung_fields_best.pt"`. |
+| Missing checkpoint | Check release access with `gh auth status`, then rerun `& $py scripts/setup_release.py`. For an authorized local copy, pass `--checkpoint-file "path/to/yolov5_lung_fields_best.pt"`. |
 | Missing example or mask | Reconnect to the internet and rerun setup to retrieve the missing NIH files. |
 | CUDA error | Restart with `.\launch_demo.bat --device cpu`. |
 | Port in use | Run `.\launch_demo.bat --port 7861` and open [port 7861](http://127.0.0.1:7861). |

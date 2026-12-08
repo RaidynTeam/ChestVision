@@ -1,18 +1,38 @@
-# Upstream licensing and provenance
+# Licenses and attribution
 
-- **HybridGNet demo.** The author's Hugging Face Space declares GPL-3.0. Its source and weights are obtained locally from the pinned revision in [sources](docs/sources.md). The journal repository also declares GPL-3.0.
-- **YOLOv5 v7.0.** The pinned tag includes GNU GPL version 3. JiseokSeo's project declares GPL-3.0 and publishes a separate release asset. Use the original release and review its weight and training-data terms before redistribution. The author attributes the training data to NIH and the RSNA Pneumonia Detection Challenge.
-- **Montgomery radiographs and masks.** NIH/NLM publishes the de-identified paired examples for research. Credit the U.S. National Library of Medicine and Montgomery County Department of Health and Human Services and cite Jaeger et al., *Two public chest X-ray datasets for computer-aided screening of pulmonary diseases*. [NIH source and dataset terms](https://lhncbc.nlm.nih.gov/CHRB/CHRB-resources.html).
-- **Local references.** The course brief, proposal, and journal PDF copies stay in the local references directory. Use the DOI links for public citations.
-- **SAM ViT-B.** Meta identifies Apache-2.0 for the original SAM model. The official weight bytes are pinned by SHA-256; the local setup may retrieve the matching Hugging Face mirror. [Segment Anything repository](https://github.com/facebookresearch/segment-anything).
+The [repository license](LICENSE) is **GPL-3.0-only** for ChestVision’s original
+source code. The terms below cover separate upstream components and data.
+Model checkpoint hashes and source revisions are recorded in [model provenance](docs/sources.md).
 
-Upstream source, weights, dataset files, local PDFs and generated outputs are Git-ignored. This repository's scripts acquire dependencies for local use.
+| Component | Source and applicable terms |
+| --- | --- |
+| YOLOv5 v7.0 | [Ultralytics’ license at the pinned release](https://github.com/ultralytics/yolov5/blob/v7.0/LICENSE), GPL-3.0. |
+| HybridGNet | [Journal implementation](https://github.com/ngaggion/HybridGNet) and [pinned demo](https://huggingface.co/spaces/ngaggion/Chest-x-ray-HybridGNet-Segmentation/tree/d7d81fd9f63040b1ce55c1d9b01773b245b80ac3). Upstream declares GPL-3.0 for the projects. The demo checkpoint comes from the author’s Space. |
+| Segment Anything | [Pinned Meta source license](https://github.com/facebookresearch/segment-anything/blob/6fdee8f2727f4506cfbbe553e23b895e27956588/LICENSE), Apache-2.0. The official SAM ViT-B checkpoint is verified by hash. |
+| PySide6-Fluent-Widgets | [QFluentWidgets upstream terms](https://qfluentwidgets.github.io/pages/about/), GPLv3 option used by ChestVision. |
+| YOLOv5 initialization and fine-tune | The [JiseokSeo release](https://github.com/JiseokSeo/yolov5-lung-detection/releases/tag/v1.0.0) provides the original detector initialization. Its project declares GPL-3.0 and credits NIH and RSNA Pneumonia Detection Challenge images. ChestVision’s fine-tuned checkpoint and checksum are in the [model release](https://github.com/RaidynTeam/ChestVision/releases/tag/v1.0.0). The weight release has its own distribution terms. |
+| Montgomery County radiographs and manual masks | Obtain directly from [NIH/NLM](https://lhncbc.nlm.nih.gov/CHRB/CHRB-resources.html) under the [dataset readme](https://data.lhncbc.nlm.nih.gov/public/Tuberculosis-Chest-X-ray-Datasets/Montgomery-County-CXR-Set/MontgomerySet/NLM-MontgomeryCXRSet-ReadMe.pdf). NLM asks that outside dataset requests be directed to its team. Public build recipes exclude the radiographs and manual masks. |
 
-## Fine-tuned detector release asset
+## Dataset credit
 
-The private release distributes the existing 42,050,907-byte `yolov5_lung_fields_best.pt` under GPL-3.0, consistent with the checkpoint publisher's GPL-3.0 project and the pinned YOLOv5 v7.0 implementation. It modifies the published `lung_detection.pt` through fine-tuning on the Montgomery training split. The release includes the checkpoint only. Radiographs and masks are acquired separately from their original source under the data-use terms. [Original weight release](https://github.com/JiseokSeo/yolov5-lung-detection/releases/tag/v1.0.0) · [YOLOv5 v7.0 license](https://github.com/ultralytics/yolov5/blob/v7.0/LICENSE) · [GPL-3.0 text](assets/frozen/GPL-3.0.txt).
+Credit the U.S. National Library of Medicine, National Institutes of Health, and
+the Department of Health and Human Services of Montgomery County, Maryland.
+Cite the dataset paper by [Jaeger et al.](https://doi.org/10.3978/j.issn.2223-4292.2014.11.20)
+and the studies named in the official dataset readme:
+[Candemir et al.](https://doi.org/10.1109/TMI.2013.2290491) and
+[Jaeger et al.](https://doi.org/10.1109/TMI.2013.2284099).
+The [bibliography](references.bib) has BibTeX entries for these papers.
 
-The corresponding training materials are available at the same release tag. The exact deployed checkpoint SHA-256 is `828a3600f123a5778709a955ea4ed2036dac052f9f93ac6765fece762fbdd3a3`. [Training script](scripts/train_lung_fields.py) · [Dataset preparation](scripts/prepare_lung_fields.py) · [Training configuration and measured run summary](assets/frozen/detector-training.json).
+The upstream detector publisher attributes its initialization data to the NIH
+Clinical Center and the [RSNA Pneumonia Detection Challenge](https://www.rsna.org/artificial-intelligence/ai-image-challenge/RSNA-Pneumonia-Detection-Challenge-2018).
+The dataset and annotation provenance is described by
+[Wang et al.](https://doi.org/10.1109/CVPR.2017.369) and
+[Shih et al.](https://doi.org/10.1148/ryai.2019180041).
 
-- **Montgomery sources.** Credit the U.S. National Library of Medicine and Montgomery County Department of Health and Human Services. Cite Jaeger et al., *Two public chest X-ray datasets for computer-aided screening of pulmonary diseases*, Quantitative Imaging in Medicine and Surgery (2014), and Candemir et al., *Lung segmentation in chest radiographs using anatomical atlases with nonrigid registration*, IEEE Transactions on Medical Imaging (2014). Follow the source's sharing terms and send data requests to the source. [NLM dataset and citations](https://lhncbc.nlm.nih.gov/CHRB/CHRB-resources.html) · [Montgomery readme and terms](https://data.lhncbc.nlm.nih.gov/public/Tuberculosis-Chest-X-ray-Datasets/Montgomery-County-CXR-Set/MontgomerySet/NLM-MontgomeryCXRSet-ReadMe.pdf).
-- **NIH and RSNA provenance of the initialization.** The upstream publisher trained on RSNA Pneumonia Detection Challenge images from NIH, with its own lung box annotations. Acknowledge the NIH Clinical Center. Cite Wang et al., *ChestX-ray8: Hospital-scale Chest X-ray Database and Benchmarks on Weakly-Supervised Classification and Localization of Common Thorax Diseases*, CVPR (2017), and Shih et al., *Augmenting the National Institutes of Health Chest Radiograph Dataset with Expert Annotations of Possible Pneumonia*, Radiology: Artificial Intelligence (2019). [NIH source](https://nihcc.app.box.com/v/ChestXray-NIHCC) · [RSNA terms and source](https://www.rsna.org/artificial-intelligence/ai-image-challenge/RSNA-Pneumonia-Detection-Challenge-2018) · [Shih et al.](https://doi.org/10.1148/ryai.2019180041).
+## Source and build provenance
+
+The [training code](scripts/train_lung_fields.py), [preparation code](scripts/prepare_lung_fields.py),
+and [recorded training configuration](assets/frozen/detector-training.json)
+describe how the fine-tuned detector was produced. Desktop release notes
+identify the source commit used by the build. See the [desktop packaging guide](https://github.com/RaidynTeam/ChestVision/blob/desktop-executable/docs/desktop.md)
+for dependency setup and the build recipe.

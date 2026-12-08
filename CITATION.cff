@@ -1,0 +1,93 @@
+cff-version: 1.2.0
+message: "If you use ChestVision, please cite this software and the relevant methods and data papers listed below."
+title: ChestVision
+type: software
+authors:
+  - name: RaidynTeam
+repository-code: https://github.com/RaidynTeam/ChestVision
+url: https://github.com/RaidynTeam/ChestVision
+license: GPL-3.0-only
+keywords:
+  - lung segmentation
+  - chest radiographs
+  - segment anything
+  - computer vision
+references:
+  - type: article
+    title: Automatic Lung Segmentation in Chest X-Ray Images Using SAM With Prompts From YOLO
+    authors:
+      - given-names: Ebrahim
+        family-names: Khalili
+      - given-names: Blanca
+        family-names: Priego-Torres
+      - given-names: Antonio
+        family-names: León-Jiménez
+      - given-names: Daniel
+        family-names: Sanchez-Morillo
+    journal: IEEE Access
+    year: 2024
+    doi: 10.1109/ACCESS.2024.3454188
+  - type: article
+    title: "Improving Anatomical Plausibility in Medical Image Segmentation via Hybrid Graph Neural Networks: Applications to Chest X-Ray Analysis"
+    authors:
+      - given-names: Nicolás
+        family-names: Gaggion
+      - given-names: Lucas
+        family-names: Mansilla
+      - given-names: Candelaria
+        family-names: Mosquera
+      - given-names: Diego H.
+        family-names: Milone
+      - given-names: Enzo
+        family-names: Ferrante
+    journal: IEEE Transactions on Medical Imaging
+    year: 2023
+    doi: 10.1109/TMI.2022.3224660
+  - type: article
+    title: Two public chest X-ray datasets for computer-aided screening of pulmonary diseases
+    authors:
+      - given-names: Stefan
+        family-names: Jaeger
+      - given-names: Sema
+        family-names: Candemir
+      - given-names: Sameer
+        family-names: Antani
+      - given-names: Yì-Xiáng J.
+        family-names: Wáng
+      - given-names: Pu-Xuan
+        family-names: Lu
+      - given-names: George
+        family-names: Thoma
+    journal: Quantitative Imaging in Medicine and Surgery
+    year: 2014
+    doi: 10.3978/j.issn.2223-4292.2014.11.20
+  - type: conference-paper
+    title: Segment Anything
+    authors:
+      - given-names: Alexander
+        family-names: Kirillov
+      - given-names: Eric
+        family-names: Mintun
+      - given-names: Nikhila
+        family-names: Ravi
+      - given-names: Hanzi
+        family-names: Mao
+      - given-names: Chloe
+        family-names: Rolland
+      - given-names: Laura
+        family-names: Gustafson
+      - given-names: Tete
+        family-names: Xiao
+      - given-names: Spencer
+        family-names: Whitehead
+      - given-names: Alexander C.
+        family-names: Berg
+      - given-names: Wan-Yen
+        family-names: Lo
+      - given-names: Piotr
+        family-names: Dollár
+      - given-names: Ross
+        family-names: Girshick
+    year: 2023
+    doi: 10.1109/ICCV51070.2023.00371
+    url: https://openaccess.thecvf.com/content/ICCV2023/html/Kirillov_Segment_Anything_ICCV_2023_paper.html
