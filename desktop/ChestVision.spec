@@ -1,4 +1,4 @@
-# PyInstaller folder bundle. Keep independently loaded model repositories as files.
+# PyInstaller packages a single Windows executable or a macOS application bundle.
 import hashlib
 import json
 from pathlib import Path
@@ -66,13 +66,17 @@ application = Analysis(
     excludes=["tkinter", "notebook", "jupyterlab", "pytest"],
 )
 archive = PYZ(application.pure)
-executable = EXE(
-    archive, application.scripts, [], exclude_binaries=True, name="ChestVision",
-    console=False, upx=False,
-)
-folder = COLLECT(executable, application.binaries, application.datas, name="ChestVision", upx=False)
-if sys.platform == "darwin":
-    app = BUNDLE(
-        folder, name="ChestVision.app", bundle_identifier="edu.chestvision.desktop",
-        icon=str(root / "desktop/chestvision-icon.png"),
+icon = str(root / "desktop/chestvision-icon.png")
+if sys.platform == "win32":
+    executable = EXE(
+        archive, application.scripts, application.binaries, application.datas,
+        name="ChestVision", console=False, upx=False, icon=icon,
     )
+else:
+    executable = EXE(
+        archive, application.scripts, [], exclude_binaries=True, name="ChestVision",
+        console=False, upx=False,
+    )
+    folder = COLLECT(executable, application.binaries, application.datas, name="ChestVision", upx=False)
+    if sys.platform == "darwin":
+        app = BUNDLE(folder, name="ChestVision.app", bundle_identifier="edu.chestvision.desktop", icon=icon)

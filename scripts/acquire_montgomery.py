@@ -40,7 +40,7 @@ def download(item):
             shutil.copyfile(local, temporary)
         else:
             subprocess.run(
-                ["curl.exe", "-fsSL", "--connect-timeout", "18", "--max-time", "180",
+                [("curl.exe" if sys.platform == "win32" else "curl"), "-fsSL", "--connect-timeout", "18", "--max-time", "180",
                  "--retry", "3", f"{MONTGOMERY}/{LAYOUT[key]}/{name}", "-o", str(temporary)],
                 check=True,
             )

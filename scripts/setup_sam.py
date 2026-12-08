@@ -33,7 +33,7 @@ def setup():
         for label, url in (("meta", OFFICIAL), ("mirror", MIRROR)):
             temporary = CHECKPOINT.with_suffix(f".pth.{label}.part")
             try:
-                subprocess.run(["curl.exe", "-fsSL", "--connect-timeout", "18", "--max-time", "480",
+                subprocess.run([("curl.exe" if sys.platform == "win32" else "curl"), "-fsSL", "--connect-timeout", "18", "--max-time", "480",
                                 "--retry", "1", "--continue-at", "-", url, "-o", str(temporary)], check=True)
                 verify_checkpoint(temporary, SAM_SHA256)
             except (subprocess.CalledProcessError, ValueError):

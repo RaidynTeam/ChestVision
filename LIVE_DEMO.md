@@ -4,7 +4,7 @@ ChestVision compares lung segmentation on chest X-rays for the CMPE 425 term pro
 
 ## First-time setup
 
-Use Python 3.11 and Git. The model setup needs network access and a GitHub account that can read the team's private release. Run the following in a fresh virtual environment from the repository root on the desktop branch.
+Use Python 3.11 and Git. The model setup needs network access and access to the team's GitHub release. Run the following in a fresh virtual environment from the repository root on the desktop branch.
 
 1. Install PyTorch and Torchvision for your OS. On Windows, use the CPU wheels:
 
@@ -13,7 +13,7 @@ Use Python 3.11 and Git. The model setup needs network access and a GitHub accou
    On macOS, use `python -m pip install torch==2.7.1 torchvision==0.22.1`.
 
 2. Install the project requirements with `python -m pip install -r requirements.txt -r requirements-desktop.txt`.
-3. Authenticate GitHub CLI with `gh auth login`, then run `python scripts/setup_release.py`. This retrieves and verifies the four model checkpoints and Montgomery examples. The fine-tuned detector is provided by the team's private release. An authorized local copy can be passed with `--checkpoint-file`.
+3. Authenticate GitHub CLI with `gh auth login`, then run `python scripts/setup_release.py`. This retrieves and verifies the four model checkpoints and Montgomery examples. The fine-tuned detector is provided by the team's GitHub release. An authorized local copy can be passed with `--checkpoint-file`.
 
 ## Run the demo
 

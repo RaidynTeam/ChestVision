@@ -21,5 +21,16 @@ The build uses the current Mac architecture and bundles the exact model weights,
 
 Use Windows and the [desktop setup](../LIVE_DEMO.md). Install `requirements-packaging.txt`
 and run `python -m PyInstaller --noconfirm desktop/ChestVision.spec` from the
-repository root. The current spec produces `dist/ChestVision/ChestVision.exe`
-with its supporting files in the same folder.
+repository root. The spec creates the single file `dist/ChestVision.exe`.
+
+## Manual GitHub Actions build
+
+In GitHub, open **Actions → Build ChestVision Desktop → Run workflow** and leave
+the workflow branch set to `main`. The workflow checks out the latest
+`desktop-executable` source and builds Windows x64 and macOS Apple Silicon
+independently. Download `ChestVision.exe` and `ChestVision-macOS-arm64.zip` from
+the run’s artifacts. The Mac ZIP contains `ChestVision.app`.
+
+The jobs package the verified model weights and Montgomery examples. Artifact
+access follows repository visibility. See [LICENSES.md](../LICENSES.md) for
+redistribution terms. The workflow does not publish a GitHub Release.
