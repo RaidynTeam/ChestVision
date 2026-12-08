@@ -7,22 +7,7 @@ permissions:
   contents: read
 
 jobs:
-  source:
-    name: Resolve desktop source
-    runs-on: ubuntu-latest
-    outputs:
-      sha: ${{ steps.revision.outputs.sha }}
-    steps:
-      - name: Pin both builds to the same commit
-        id: revision
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/desktop-executable" --jq .object.sha)
-          echo "sha=$sha" >> "$GITHUB_OUTPUT"
-
   package:
-    needs: source
     name: ${{ matrix.platform }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
@@ -43,7 +28,7 @@ jobs:
       - name: Check out desktop source
         uses: actions/checkout@v6
         with:
-          ref: ${{ needs.source.outputs.sha }}
+          ref: ${{ github.sha }}
           persist-credentials: false
 
       - name: Set up Python
@@ -85,11 +70,11 @@ jobs:
 
 
   publish:
-    needs: [source, package]
+    needs: package
     permissions:
       actions: read
       contents: write
     uses: ./.github/workflows/publish-desktop.yml
     with:
       build_run_id: ${{ github.run_id }}
-      source_sha: ${{ needs.source.outputs.sha }}
+      source_sha: ${{ github.sha }}

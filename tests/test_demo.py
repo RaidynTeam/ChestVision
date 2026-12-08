@@ -9,12 +9,10 @@ import numpy as np
 
 from core import demo_runner
 from core.contracts import ROOT
-from core.demo_assets import COMPARE, DUAL_MODE, HYBRID, SINGLE, Input, resolve_input, route
+from core.demo_assets import COMPARE, DUAL_MODE, HYBRID, SINGLE, Input, route
 from core.demo_export import make_archive
 from core.figure5 import read_native, write_png
 from core.occlusion import occlude
-from ui.controller import empty, file_download, safe_run
-from ui.results import benchmark, current_chart
 
 
 class DemoTests(unittest.TestCase):
@@ -30,14 +28,6 @@ class DemoTests(unittest.TestCase):
         self.assertEqual(route(COMPARE, True), (("hybrid", False, False, False), ("sam", True, True, True)))
         with self.assertRaises(ValueError):
             route("Anything else")
-
-    def test_same_basename_as_example_is_unpaired(self):
-        candidate = self.root / "MCUCXR_0019_0.png"
-        candidate.touch()
-        with patch("core.demo_assets.UPLOADS", self.root):
-            self.assertFalse(resolve_input(str(candidate), "MCUCXR_0019_0").paired)
-            with self.assertRaises(ValueError):
-                resolve_input(str(ROOT / "README.md"), None)
 
     def test_reference_dimensions(self):
         masks = [np.ones((4, 6), dtype=np.uint8)] * 2
@@ -58,20 +48,6 @@ class DemoTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             occlude(image, 100, 0, 10, 10)
 
-    def test_session_state_and_download_scope(self):
-        candidate = "cv-" + "a" * 32
-        directory = self.root / candidate
-        directory.mkdir()
-        (directory / "evaluation.json").write_text("{}")
-        with patch("ui.controller.RUNS", self.root):
-            self.assertEqual(safe_run(candidate), directory)
-            self.assertEqual(file_download(candidate, "evaluation.json"), str(directory / "evaluation.json"))
-            self.assertIsNone(safe_run("../models"))
-            self.assertIsNone(file_download(candidate, "../README.md"))
-        self.assertIsNone(empty()["run_id"])
-        self.assertEqual(empty()["choices"], [])
-        self.assertIsNone(empty()["zip"])
-
     def test_zip_contains_native_experiment_files_only(self):
         (self.root / "configuration.json").write_text("{}")
         (self.root / "model.pt").touch()
@@ -82,13 +58,6 @@ class DemoTests(unittest.TestCase):
         with ZipFile(make_archive(self.root)) as archive:
             self.assertEqual(archive.namelist(), ["configuration.json"])
             self.assertIsNone(archive.testzip())
-
-    def test_current_unpaired_metrics_are_separate_from_benchmark(self):
-        result = {"original": {"dual_box": {"metrics": {}}}}
-        self.assertIn("N/A", current_chart(result))
-        self.assertNotIn("0.9369", current_chart(result))
-        self.assertIn("Previously Evaluated Benchmark Results", benchmark())
-        self.assertIn("0.9369", benchmark())
 
     def test_compare_run_preserves_results_after_independent_failure(self):
         source_file = self.root / "native.png"

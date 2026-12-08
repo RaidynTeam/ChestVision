@@ -1,5 +1,7 @@
 import hashlib
+import json
 import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -16,8 +18,24 @@ def verify_checkpoint(path: Path, expected: str) -> str:
     return actual
 
 
+def verify_source_revision(source: Path, expected: str) -> None:
+    if getattr(sys, "frozen", False):
+        manifest = json.loads((ROOT / "desktop-source-manifest.json").read_text(encoding="utf-8"))
+        record = manifest[source.name]
+        if record["revision"] != expected or not record["files"]:
+            raise ValueError(f"Unexpected packaged source revision for {source.name}.")
+        for relative, digest in record["files"].items():
+            verify_checkpoint(source / relative, digest)
+        return
+    revision = subprocess.check_output(
+        ["git", "-C", str(source), "rev-parse", "HEAD"], text=True,
+    ).strip()
+    if revision != expected:
+        raise ValueError(f"Expected {source.name} revision {expected}, found {revision}.")
+
+
 def activate_upstream(name: str) -> Path:
-    source = ROOT / "third_party" / name
+    source = (ROOT / "third_party" / name).resolve()
     if not source.is_dir():
         raise FileNotFoundError(f"Missing source {source}. Run scripts/setup_models.py.")
     for module_name in ("models", "utils"):
@@ -29,5 +47,4 @@ def activate_upstream(name: str) -> Path:
     sys.path.insert(0, str(source))
     os.environ.setdefault("YOLOV5_CONFIG_DIR", str(ROOT / ".cache" / "yolov5"))
     os.environ.setdefault("MPLCONFIGDIR", str(ROOT / ".cache" / "matplotlib"))
-    os.environ.setdefault("GRADIO_ANALYTICS_ENABLED", "False")
     return source

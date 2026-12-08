@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       build_run_id:
-        description: ID of a successful desktop build run launched from desktop-executable
+        description: ID of a successful desktop build run launched from main or desktop-executable
         required: true
         type: string
 
@@ -43,7 +43,7 @@ jobs:
               select(.path == ".github/workflows/build-desktop.yml"
                      and .event == "workflow_dispatch"
                      and .conclusion == "success"
-                     and .head_branch == "desktop-executable")
+                     and (.head_branch == "main" or .head_branch == "desktop-executable"))
               | .head_sha
             ' <<< "$run")
           fi

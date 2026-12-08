@@ -5,12 +5,11 @@ from pathlib import Path
 import subprocess
 
 from core.contracts import ROOT, HYBRID_HASH, YOLO_HASH
-from core.runtime import verify_checkpoint
+from core.runtime import verify_checkpoint, verify_source_revision
 from scripts.setup_models import HYBRID_REF, YOLO_REF
 from scripts.setup_sam import CHECKPOINT, SAM_SHA256, verify_source
 
 RUNS = ROOT / "outputs/gui_runs"
-UPLOADS = ROOT / ".cache/gradio"
 RAW = ROOT / "assets/montgomery"
 FROZEN = ROOT / "assets/frozen"
 VAL = FROZEN / "detector-validation.json"
@@ -24,7 +23,6 @@ HYBRID = "HybridGNet"
 SINGLE = "YOLOv5 + SAM ViT-B — Single Box"
 DUAL_MODE = "YOLOv5 + SAM ViT-B — Dual Box"
 COMPARE = "Compare All"
-MODES = (HYBRID, SINGLE, DUAL_MODE, COMPARE)
 EXAMPLES = {
     "MCUCXR_0019_0": "Strong example · held-out",
     "MCUCXR_0251_1": "Challenging example · held-out",
@@ -47,21 +45,6 @@ class Input:
 
 def reference_paths(example):
     return [RAW / side / f"{example}.png" for side in ("viewer_left", "viewer_right")]
-
-
-def resolve_input(upload, example):
-    if upload:
-        path = Path(upload)
-        resolved = path.resolve()
-        if not resolved.is_relative_to(UPLOADS.resolve()) or not resolved.is_file():
-            raise ValueError("Select an image using the upload control.")
-        return Input(resolved, path.name)
-    if example in EXAMPLES:
-        path = RAW / "images" / f"{example}.png"
-        if path.is_file():
-            return Input(path, path.name, example)
-        raise ValueError(f"Local example {example} is missing.")
-    raise ValueError("Choose a local example or upload a PNG or JPEG.")
 
 
 def route(mode, derived=False):
@@ -89,11 +72,7 @@ def deploy_config():
 
 
 def _validate_yolo_source():
-    revision = subprocess.check_output(
-        ["git", "-C", str(ROOT / "third_party/yolov5"), "rev-parse", "HEAD"], text=True
-    ).strip()
-    if revision != YOLO_REF:
-        raise ValueError(f"Expected YOLOv5 revision {YOLO_REF}, found {revision}.")
+    verify_source_revision(ROOT / "third_party/yolov5", YOLO_REF)
 
 
 def _hybrid_source():
@@ -134,8 +113,6 @@ def readiness():
     examples = {key: (RAW / "images" / f"{key}.png").is_file() and all(
         path.is_file() for path in reference_paths(key)) for key in EXAMPLES}
     versions = {name: importlib.metadata.version(name) for name in
-                ("gradio", "torch", "torchvision", "opencv-python", "numpy", "scipy", "torch-geometric")}
-    if versions["gradio"] != "5.42.0":
-        raise RuntimeError(f"Expected Gradio 5.42.0, found {versions['gradio']}.")
+                ("torch", "torchvision", "opencv-python", "numpy", "scipy", "torch-geometric")}
     return {"models": status, "examples": examples, "dependencies": versions,
             "cuda": torch.cuda.is_available(), "hybrid_revision": HYBRID_REF}

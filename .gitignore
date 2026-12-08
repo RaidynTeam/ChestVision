@@ -15,3 +15,5 @@ __pycache__/
 /assets/derived/
 /models/**/*.part
 /docs/screenshots/
+/build/
+/dist/

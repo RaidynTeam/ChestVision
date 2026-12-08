@@ -54,7 +54,7 @@ All 30 automated tests passed (22 existing and 8 new). Four experiment ZIPs pass
 
 ## Reproduce
 
-Run from the repository root with the local model assets and browser QA dependency described in the [release notes](release.md). Use new diagnostic and validation output paths when repeating the experiments.
+Run from the repository root with the local model assets described in the [setup guide](../LIVE_DEMO.md). Use new diagnostic and validation output paths when repeating the experiments.
 
 ```powershell
 $py = ".venv/Scripts/python.exe"
@@ -62,7 +62,4 @@ $image = "outputs/gui_runs/cv-27cff55e7ac548ac9985d54c948fc5ed/original/input.pn
 & $py scripts/diagnose_lung_fields.py $image outputs/repro-v5-sweep --device cuda
 & $py scripts/evaluate_adaptive.py outputs/repro-v5-validation.json --device cuda
 & $py -m unittest discover -s tests -v
-& $py gui.py --offline --port 7861
-# Run in a second terminal and pass the same original PNG.
-node scripts/test_v5_browser.cjs $image
 ```

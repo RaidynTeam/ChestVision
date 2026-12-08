@@ -1,5 +1,6 @@
-"""Install and verify the assets required by the Windows live demo."""
+"""Install verified ChestVision checkpoints and optional local demo examples."""
 import argparse
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -14,7 +15,7 @@ from scripts.acquire_montgomery import acquire_examples
 from scripts.setup_models import setup as setup_models
 from scripts.setup_sam import setup as setup_sam
 
-REPOSITORY = "RaidynTeam/ChestVision-425"
+REPOSITORY = os.environ.get("GITHUB_REPOSITORY", "RaidynTeam/ChestVision")
 RELEASE = "v1.0.0"
 
 
@@ -41,13 +42,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--checkpoint-file", type=Path,
                         help="Install an authorized local copy of the exact custom checkpoint.")
+    parser.add_argument("--models-only", action="store_true",
+                        help="Install models without downloading Montgomery images or masks.")
     args = parser.parse_args()
     deploy_config()
     print("Custom detector SHA-256:", setup_dual(args.checkpoint_file), flush=True)
     setup_models(include_examples=False)
     setup_sam()
-    acquire_examples(RAW, EXAMPLES)
-    print("Four Montgomery demo cases and their paired masks are ready.", flush=True)
+    if not args.models_only:
+        acquire_examples(RAW, EXAMPLES)
+        print("Four Montgomery demo cases and their paired masks are ready.", flush=True)
 
 
 if __name__ == "__main__":

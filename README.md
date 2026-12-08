@@ -4,10 +4,9 @@ ChestVision is a research prototype for comparing lung segmentation methods on f
 
 ## Get started
 
-- **Desktop:** Follow the [desktop setup guide](https://github.com/RaidynTeam/ChestVision/blob/desktop-executable/LIVE_DEMO.md). Import a PNG or JPEG with **Choose image…**, compare the two outputs, and export a PNG, TXT summary, or ZIP of the run. Completed comparisons can be reopened from **Recents**.
-- **Packaged builds:** The [desktop workflow](https://github.com/RaidynTeam/ChestVision/actions/workflows/build-desktop.yml) builds a single Windows x64 EXE and an Apple Silicon Mac app. See [desktop packaging](https://github.com/RaidynTeam/ChestVision/blob/desktop-executable/docs/desktop.md) for the public packaging policy and build instructions.
+- **Desktop:** Follow the [desktop setup guide](LIVE_DEMO.md). Import a PNG or JPEG with **Choose image…**, compare the two outputs, and export a PNG, TXT summary, or ZIP of the run. Completed comparisons can be reopened from **Recents**.
+- **Packaged builds:** The [desktop workflow](https://github.com/RaidynTeam/ChestVision/actions/workflows/build-desktop.yml) builds a single Windows x64 EXE and an Apple Silicon Mac app. See [desktop packaging](docs/desktop.md) for the public packaging policy and build instructions.
 - **Research CLI:** See [reproducing the benchmark](docs/reproduce.md) for model setup, data preparation, and evaluation commands.
-- **Web interface:** The Gradio interface is maintained on [`main`](https://github.com/RaidynTeam/ChestVision/tree/main). See the [web quick start](https://github.com/RaidynTeam/ChestVision/blob/main/LIVE_DEMO.md).
 
 ## Methods
 
