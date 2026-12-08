@@ -1,5 +1,6 @@
 """Install and verify the assets required by the Windows live demo."""
 import argparse
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -14,7 +15,7 @@ from scripts.acquire_montgomery import acquire_examples
 from scripts.setup_models import setup as setup_models
 from scripts.setup_sam import setup as setup_sam
 
-REPOSITORY = "RaidynTeam/ChestVision-425"
+REPOSITORY = os.environ.get("GITHUB_REPOSITORY", "RaidynTeam/ChestVision")
 RELEASE = "v1.0.0"
 
 
